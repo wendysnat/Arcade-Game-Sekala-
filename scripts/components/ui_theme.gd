@@ -86,9 +86,9 @@ static func make_icon_button(icon_path: String, size_px: int = 44) -> Button:
 		b.icon = tex
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.expand_icon = true
-	b.add_theme_stylebox_override("normal", style_box(Color(0.26, 0.14, 0.09, 0.88), COL_GOLD, size_px / 2, 2, 4, 8, 8))
-	b.add_theme_stylebox_override("hover", style_box(Color(0.42, 0.24, 0.15, 0.96), COL_GOLD_BRIGHT, size_px / 2, 2, 7, 8, 8))
-	b.add_theme_stylebox_override("pressed", style_box(Color(0.18, 0.10, 0.06, 1.0), COL_GOLD_DARK, size_px / 2, 2, 2, 8, 8))
+	b.add_theme_stylebox_override("normal", style_box(COL_CREAM, COL_GOLD_DARK, size_px / 2, 2, 4, 8, 8))
+	b.add_theme_stylebox_override("hover", style_box(Color(1.0, 0.98, 0.93, 1.0), COL_GOLD, size_px / 2, 2, 7, 8, 8))
+	b.add_theme_stylebox_override("pressed", style_box(COL_CREAM_SOFT, COL_TEXT_DARK, size_px / 2, 2, 2, 8, 8))
 	attach_juicy_button(b)
 	return b
 

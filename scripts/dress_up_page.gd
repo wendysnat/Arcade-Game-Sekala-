@@ -322,13 +322,13 @@ func _build_ui() -> void:
 	util.add_theme_constant_override("separation", 10)
 	add_child(util)
 
-	var b_undo := UITheme.make_wood_button(GameState.t("↩ Undo", "↩ Undo"), 13, Vector2(110, 34))
+	var b_undo := UITheme.make_wood_button(GameState.t("<- Undo", "<- Undo"), 13, Vector2(110, 34))
 	b_undo.pressed.connect(_on_undo)
-	var b_rand := UITheme.make_wood_button(GameState.t("🎲 Acak", "🎲 Random"), 13, Vector2(116, 34))
+	var b_rand := UITheme.make_wood_button(GameState.t("Acak", "Random"), 13, Vector2(116, 34))
 	b_rand.pressed.connect(_on_randomize)
 	var b_clr := UITheme.make_wood_button(GameState.t("✕ Lepas", "✕ Clear"), 13, Vector2(112, 34))
 	b_clr.pressed.connect(_on_clear_all)
-	var b_hint := UITheme.make_wood_button(GameState.t("💡 Tips", "💡 Hint"), 13, Vector2(106, 34))
+	var b_hint := UITheme.make_wood_button(GameState.t("Tips", "Hint"), 13, Vector2(106, 34))
 	b_hint.pressed.connect(_toggle_hint)
 	util.add_child(b_undo); util.add_child(b_rand); util.add_child(b_clr); util.add_child(b_hint)
 

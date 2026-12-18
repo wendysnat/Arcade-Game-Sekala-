@@ -115,7 +115,7 @@ func _build_ui() -> void:
 	actions.add_theme_constant_override("separation", 18)
 	add_child(actions)
 
-	var b_replay := UITheme.make_gold_button(GameState.t("↺ MAIN LAGI (SEMUA)", "↺ PLAY AGAIN (ALL)"), 20, Vector2(270, 56))
+	var b_replay := UITheme.make_gold_button(GameState.t("← MAIN LAGI (SEMUA)", "← PLAY AGAIN (ALL)"), 20, Vector2(270, 56))
 	b_replay.pressed.connect(func():
 		AudioManager.play_sfx("bell", 0.01, 0.72)
 		GameState.start_new_game()

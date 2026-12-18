@@ -164,7 +164,7 @@ func _build_ui() -> void:
 	btns.position = Vector2(426, 628)
 	add_child(btns)
 
-	var b_retry := UITheme.make_wood_button(GameState.t("↺ Ulang Level", "↺ Re-style"), 18, Vector2(190, 50))
+	var b_retry := UITheme.make_wood_button(GameState.t("← Ulang Level", "← Re-style"), 18, Vector2(190, 50))
 	b_retry.pressed.connect(func(): SceneTransition.go_to("res://scenes/dress_up_page.tscn"))
 	btns.add_child(b_retry)
 
