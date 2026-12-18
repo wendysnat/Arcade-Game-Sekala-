@@ -1,0 +1,369 @@
+extends Node
+
+const BASE_CHAR_PATH := "res://assets/characters/Alya/Base chibi Alya.png"
+const FULL_CANVAS_SIZE := Vector2(1536, 2048)
+const CHARACTER_CENTER := Vector2(410, 355)
+const CHARACTER_SCALE := Vector2(0.214, 0.214)
+
+const CATEGORIES := ["Top", "Bottom", "Outer", "Accessories"]
+
+const ACCESSORY_SLOTS := {
+	"shoes":    {"position": Vector2(410, 533), "scale": Vector2(0.214, 0.214), "z_index": 0, "under_clothes": true},
+	"necklace": {"position": Vector2(412, 322), "scale": Vector2(0.214, 0.214), "z_index": 4, "under_clothes": false},
+	"armband":  {"position": Vector2(468, 374), "scale": Vector2(0.214, 0.214), "z_index": 5, "under_clothes": false},
+	"glove":    {"position": Vector2(419, 422), "scale": Vector2(0.214, 0.214), "z_index": 5, "under_clothes": false},
+	"ring":     {"position": Vector2(498, 420), "scale": Vector2(0.214, 0.214), "z_index": 6, "under_clothes": false},
+	"earring":  {"position": Vector2(460, 264), "scale": Vector2(0.214, 0.214), "z_index": 6, "under_clothes": false},
+	"bag":      {"position": Vector2(330, 445), "scale": Vector2(0.235, 0.235), "z_index": 6, "under_clothes": false},
+	"glasses":  {"position": Vector2(392, 248), "scale": Vector2(0.214, 0.214), "z_index": 7, "under_clothes": false},
+	"ribbon":   {"position": Vector2(462, 198), "scale": Vector2(0.214, 0.214), "z_index": 8, "under_clothes": false},
+	"hat":      {"position": Vector2(398, 168), "scale": Vector2(0.250, 0.250), "z_index": 9, "under_clothes": false},
+}
+
+const KNOWN_MANIFEST := {
+	"Top": [
+		"Top.png",
+		"Kebaya top.png"
+	],
+	"Bottom": [
+		"Skirt.png",
+		"Blue skirt.png",
+		"Green skirt.png"
+	],
+	"Outer": [
+		"Outer.png"
+	],
+	"Accessories": [
+		"shoes_white.png",
+		"ribbon_bow.png",
+		"hat_beret_maroon.png",
+		"hat_melati_crown.png",
+		"hat_bucket_hipdut.png",
+		"hat_beanie_concert.png",
+		"glasses_round_gold.png",
+		"glasses_star_concert.png",
+		"glasses_neon_hipdut.png",
+		"ribbon_gold_hipdut.png",
+		"ribbon_black_rock.png",
+		"necklace_pearl_soft.png",
+		"necklace_emas_nusantara.png",
+		"necklace_choker_bold.png",
+		"earring_pearl_drop.png",
+		"earring_gold_jawa.png",
+		"armband_batik_gold.png",
+		"bag_rotan_soft.png",
+		"bag_clutch_magenta.png",
+		"ring_emerald_gold.png"
+	]
+}
+
+const ITEM_META := {
+	"Top.png": {"name_id": "Atasan Camisole Soft", "name_en": "Soft Pink Camisole", "tags": ["casual", "soft", "pastel", "sweet"], "hue_family": "pastel_pink"},
+	"Kebaya top.png": {"name_id": "Kebaya Magenta Nusantara", "name_en": "Magenta Kebaya", "tags": ["bold", "hipdut", "contrast", "nusantara", "traditional", "concert"], "hue_family": "vivid_magenta"},
+	"Skirt.png": {"name_id": "Rok Pastel Klasik", "name_en": "Pastel Pink Skirt", "tags": ["casual", "soft", "pastel", "sweet"], "hue_family": "pastel_pink"},
+	"Blue skirt.png": {"name_id": "Rok Biru Statement", "name_en": "Bold Blue Skirt", "tags": ["bold", "concert", "contrast", "cool", "casual"], "hue_family": "deep_blue"},
+	"Green skirt.png": {"name_id": "Rok Hijau Kontras", "name_en": "Contrast Green Skirt", "tags": ["casual", "contrast", "hipdut", "nusantara", "nature"], "hue_family": "emerald_green"},
+	"Outer.png": {"name_id": "Outer Butik Sekala", "name_en": "Sekala Boutique Outer", "tags": ["casual", "soft", "bold", "nusantara", "layered"], "hue_family": "warm_neutral"},
+	"shoes_white.png": {"name_id": "Sepatu Putih Santai", "name_en": "White Classic Shoes", "tags": ["casual", "soft", "pastel", "versatile"], "hue_family": "cream_white"},
+	"ribbon_bow.png": {"name_id": "Pita Pink Manis", "name_en": "Pastel Pink Bow", "tags": ["casual", "soft", "pastel", "sweet", "cute"], "hue_family": "pastel_pink"},
+	"hat_beret_maroon.png": {"name_id": "Baret Maroon Emas", "name_en": "Maroon Gold Beret", "tags": ["casual", "soft", "nusantara", "classic"], "hue_family": "warm_maroon"},
+	"hat_melati_crown.png": {"name_id": "Mahkota Melati", "name_en": "Jasmine Melati Crown", "tags": ["soft", "pastel", "nusantara", "traditional", "sweet"], "hue_family": "cream_gold"},
+	"hat_bucket_hipdut.png": {"name_id": "Bucket Hat Hipdut", "name_en": "Hipdut Bucket Hat", "tags": ["hipdut", "contrast", "bold", "nusantara", "concert"], "hue_family": "teal_magenta"},
+	"hat_beanie_concert.png": {"name_id": "Beanie Stud Konser", "name_en": "Studded Concert Beanie", "tags": ["bold", "concert", "statement", "cool"], "hue_family": "dark_gold"},
+	"glasses_round_gold.png": {"name_id": "Kacamata Bulat Emas", "name_en": "Round Gold Glasses", "tags": ["casual", "soft", "pastel", "sweet"], "hue_family": "cream_gold"},
+	"glasses_star_concert.png": {"name_id": "Kacamata Bintang", "name_en": "Star Concert Shades", "tags": ["bold", "concert", "statement", "contrast"], "hue_family": "vivid_magenta"},
+	"glasses_neon_hipdut.png": {"name_id": "Kacamata Neon Hipdut", "name_en": "Neon Hipdut Shades", "tags": ["hipdut", "contrast", "bold", "concert"], "hue_family": "teal_magenta"},
+	"ribbon_gold_hipdut.png": {"name_id": "Pita Teal-Magenta", "name_en": "Hipdut Ribbon Bow", "tags": ["hipdut", "contrast", "bold", "nusantara"], "hue_family": "teal_magenta"},
+	"ribbon_black_rock.png": {"name_id": "Pita Rock Hitam", "name_en": "Black Rock Bow", "tags": ["bold", "concert", "statement"], "hue_family": "dark_gold"},
+	"necklace_pearl_soft.png": {"name_id": "Kalung Mutiara Soft", "name_en": "Soft Pearl Necklace", "tags": ["casual", "soft", "pastel", "sweet"], "hue_family": "cream_white"},
+	"necklace_emas_nusantara.png": {"name_id": "Kalung Susun Emas", "name_en": "Nusantara Gold Collar", "tags": ["hipdut", "contrast", "nusantara", "traditional", "bold"], "hue_family": "vivid_gold"},
+	"necklace_choker_bold.png": {"name_id": "Choker Hitam Emas", "name_en": "Bold Gold Choker", "tags": ["bold", "concert", "statement"], "hue_family": "dark_gold"},
+	"earring_pearl_drop.png": {"name_id": "Anting Mutiara", "name_en": "Pearl Drop Earrings", "tags": ["casual", "soft", "pastel"], "hue_family": "cream_white"},
+	"earring_gold_jawa.png": {"name_id": "Anting Emas Jawa", "name_en": "Javanese Gold Earrings", "tags": ["hipdut", "nusantara", "traditional", "contrast", "bold"], "hue_family": "vivid_gold"},
+	"armband_batik_gold.png": {"name_id": "Gelang Batik Emas", "name_en": "Batik Gold Armband", "tags": ["hipdut", "nusantara", "contrast", "bold", "traditional"], "hue_family": "vivid_gold"},
+	"bag_rotan_soft.png": {"name_id": "Tas Rotan Bali", "name_en": "Rattan Woven Bag", "tags": ["casual", "soft", "nusantara", "pastel"], "hue_family": "warm_neutral"},
+	"bag_clutch_magenta.png": {"name_id": "Clutch Magenta Emas", "name_en": "Magenta Gold Clutch", "tags": ["bold", "hipdut", "contrast", "concert", "statement"], "hue_family": "vivid_magenta"},
+	"ring_emerald_gold.png": {"name_id": "Cincin Zamrud Emas", "name_en": "Emerald Gold Ring", "tags": ["nusantara", "contrast", "soft", "bold"], "hue_family": "emerald_green"}
+}
+
+var _items_by_cat: Dictionary = {}
+var _thumb_cache: Dictionary = {}
+var _tex_cache: Dictionary = {}
+
+func _ready() -> void:
+	scan_all_categories()
+
+func scan_all_categories() -> void:
+	_items_by_cat.clear()
+	for cat in CATEGORIES:
+		var folder := "res://assets/outfits/%s" % cat
+		var found_files: Array[String] = []
+		var seen := {}
+
+		var dir := DirAccess.open(folder)
+		if dir != null:
+			dir.list_dir_begin()
+			var fn := dir.get_next()
+			while fn != "":
+				if not dir.current_is_dir() and not fn.begins_with("."):
+					var clean_fn := fn
+					if clean_fn.ends_with(".import"):
+						clean_fn = clean_fn.trim_suffix(".import")
+					elif clean_fn.ends_with(".remap"):
+						clean_fn = clean_fn.trim_suffix(".remap")
+					var ext := clean_fn.get_extension().to_lower()
+					if ext in ["png", "webp", "jpg", "jpeg"] and not seen.has(clean_fn):
+						seen[clean_fn] = true
+						found_files.append(clean_fn)
+				fn = dir.get_next()
+			dir.list_dir_end()
+
+		for m_fn in KNOWN_MANIFEST.get(cat, []):
+			if not seen.has(m_fn):
+				var full_p := "%s/%s" % [folder, m_fn]
+				if ResourceLoader.exists(full_p):
+					seen[m_fn] = true
+					found_files.append(m_fn)
+
+		found_files.sort()
+		var list: Array[Dictionary] = []
+		for f_name in found_files:
+			var item := _build_item_entry(cat, f_name, "%s/%s" % [folder, f_name])
+			if item.is_empty():
+				continue
+			list.append(item)
+		_items_by_cat[cat] = list
+
+func _build_item_entry(cat: String, file_name: String, res_path: String) -> Dictionary:
+	var acc_slot := ""
+	if cat == "Accessories":
+		var base := file_name.get_basename()
+		var us_idx := base.find("_")
+		if us_idx <= 0 or us_idx >= base.length() - 1:
+			push_warning("[Sekala] Skipping invalid accessory filename (expected <type>_<name>.png): " + file_name)
+			return {}
+		acc_slot = base.substr(0, us_idx).to_lower()
+		if not ACCESSORY_SLOTS.has(acc_slot):
+			push_warning("[Sekala] Skipping unknown accessory slot prefix '%s': %s" % [acc_slot, file_name])
+			return {}
+
+	var meta: Dictionary = ITEM_META.get(file_name, {})
+	var tags: Array = []
+	var hue_fam: String = "warm_neutral"
+	var name_id: String = ""
+	var name_en: String = ""
+
+	if not meta.is_empty():
+		tags = meta.get("tags", []).duplicate()
+		hue_fam = str(meta.get("hue_family", "warm_neutral"))
+		name_id = str(meta.get("name_id", file_name.get_basename()))
+		name_en = str(meta.get("name_en", file_name.get_basename()))
+	else:
+		var lower := file_name.get_basename().to_lower()
+		var pretty := lower.replace("_", " ").capitalize()
+		name_id = pretty
+		name_en = pretty
+		for kw in ["soft", "pastel", "pink", "cream", "white", "casual", "sweet", "cute", "floral", "rotan"]:
+			if lower.contains(kw) and not ("soft" in tags): tags.append("soft")
+			if lower.contains(kw) and not ("casual" in tags): tags.append("casual")
+		for kw in ["bold", "black", "dark", "rock", "concert", "neon", "red", "blue", "gold", "emas"]:
+			if lower.contains(kw) and not ("bold" in tags): tags.append("bold")
+		for kw in ["hipdut", "batik", "tenun", "kebaya", "nusantara", "jawa", "melati", "contrast"]:
+			if lower.contains(kw):
+				if not ("nusantara" in tags): tags.append("nusantara")
+				if not ("hipdut" in tags): tags.append("hipdut")
+				if not ("contrast" in tags): tags.append("contrast")
+		if tags.is_empty():
+			tags = ["casual", "soft"]
+
+	return {
+		"id": "%s::%s" % [cat, file_name],
+		"category": cat,
+		"slot": acc_slot if cat == "Accessories" else cat.to_lower(),
+		"file_name": file_name,
+		"path": res_path,
+		"name_id": name_id,
+		"name_en": name_en,
+		"tags": tags,
+		"hue_family": hue_fam
+	}
+
+func get_items(cat: String) -> Array:
+	return _items_by_cat.get(cat, [])
+
+func get_item_display_name(item: Dictionary) -> String:
+	return str(item.get("name_id" if GameState.language == "id" else "name_en", item.get("file_name", "")))
+
+func load_texture_safe(path: String) -> Texture2D:
+	if _tex_cache.has(path):
+		return _tex_cache[path]
+	if ResourceLoader.exists(path):
+		var tex := load(path) as Texture2D
+		if tex != null:
+			_tex_cache[path] = tex
+			return tex
+	return null
+
+func get_cropped_thumbnail(path: String) -> Texture2D:
+	if _thumb_cache.has(path):
+		return _thumb_cache[path]
+	var tex := load_texture_safe(path)
+	if tex == null:
+		return null
+	var img := tex.get_image()
+	if img != null and not img.is_compressed() and img.get_width() > 0:
+		var used := img.get_used_rect()
+		if used.size.x > 4 and used.size.y > 4:
+			var pad := 6
+			var x0 := maxi(0, used.position.x - pad)
+			var y0 := maxi(0, used.position.y - pad)
+			var x1 := mini(img.get_width(), used.end.x + pad)
+			var y1 := mini(img.get_height(), used.end.y + pad)
+			var cropped := img.get_region(Rect2i(x0, y0, x1 - x0, y1 - y0))
+			var at := ImageTexture.create_from_image(cropped)
+			_thumb_cache[path] = at
+			return at
+	_thumb_cache[path] = tex
+	return tex
+
+func evaluate_item_mood(item: Dictionary, level_data: Dictionary) -> String:
+	var req: Array = level_data.get("required_tags", [])
+	var bon: Array = level_data.get("bonus_tags", [])
+	var dis: Array = level_data.get("disliked_tags", [])
+	var req_hits := 0
+	var bon_hits := 0
+	var dis_hits := 0
+	for tg in item.get("tags", []):
+		if tg in req: req_hits += 1
+		if tg in bon: bon_hits += 1
+		if tg in dis: dis_hits += 1
+	if req_hits >= 1 and dis_hits == 0:
+		return "love"
+	if req_hits >= 2 and dis_hits <= 1:
+		return "love"
+	if dis_hits > req_hits:
+		return "dislike"
+	if bon_hits >= 1 and dis_hits == 0:
+		return "love"
+	return "neutral"
+
+func score_outfit(equipped: Dictionary, level_data: Dictionary, time_left: float) -> Dictionary:
+	var worn_items: Array[Dictionary] = []
+	var has_top := equipped.get("Top", null) != null
+	var has_bot := equipped.get("Bottom", null) != null
+	var has_out := equipped.get("Outer", null) != null
+	var acc_dict: Dictionary = equipped.get("Accessories", {})
+	var acc_count := acc_dict.size()
+
+	for cat in ["Top", "Bottom", "Outer"]:
+		var it = equipped.get(cat, null)
+		if it != null:
+			worn_items.append(it)
+	for slot_key in acc_dict.keys():
+		var ait = acc_dict[slot_key]
+		if ait != null:
+			worn_items.append(ait)
+
+	if worn_items.is_empty():
+		return {
+			"score": 0, "stars": 0, "rank": "C",
+			"theme_pts": 0, "coverage_pts": 0, "harmony_pts": 0, "heritage_pts": 0, "speed_pts": 0,
+			"badges": [], "summary_id": "Belum ada pakaian yang dipilih!", "summary_en": "No outfit selected yet!"
+		}
+
+	var item_sum := 0.0
+	var nusantara_count := 0
+	var hues: Dictionary = {}
+	for it in worn_items:
+		var mood := evaluate_item_mood(it, level_data)
+		var tags: Array = it.get("tags", [])
+		if "nusantara" in tags or "traditional" in tags:
+			nusantara_count += 1
+		var hf: String = str(it.get("hue_family", "warm_neutral"))
+		hues[hf] = true
+		if mood == "love":
+			item_sum += 1.0
+		elif mood == "neutral":
+			item_sum += 0.55
+		else:
+			item_sum += 0.12
+	var avg_fit := item_sum / float(worn_items.size())
+	var theme_pts := int(round(clampf(avg_fit, 0.0, 1.0) * 45.0))
+
+	var cov := 0
+	if has_top: cov += 8
+	if has_bot: cov += 8
+	if has_out: cov += 4
+	cov += mini(5, acc_count * 2)
+	var coverage_pts := clampi(cov, 0, 25)
+
+	var harmony_mode: String = str(level_data.get("harmony_mode", "soft"))
+	var h_pts := 4
+	if harmony_mode == "soft":
+		if hues.has("pastel_pink") or hues.has("cream_white") or hues.has("cream_gold"):
+			h_pts += 6
+		if not hues.has("teal_magenta") and not hues.has("dark_gold"):
+			h_pts += 2
+	elif harmony_mode == "bold":
+		if hues.has("vivid_magenta") or hues.has("deep_blue") or hues.has("dark_gold"):
+			h_pts += 6
+		if hues.size() >= 2:
+			h_pts += 2
+	else:
+		var has_warm := hues.has("vivid_magenta") or hues.has("vivid_gold") or hues.has("warm_maroon")
+		var has_cool := hues.has("emerald_green") or hues.has("teal_magenta") or hues.has("deep_blue")
+		if has_warm and has_cool:
+			h_pts = 12
+		elif hues.size() >= 3:
+			h_pts = 9
+		else:
+			h_pts = 5
+	var harmony_pts := clampi(h_pts, 0, 12)
+
+	var heritage_pts := clampi(nusantara_count * 4, 0, 10)
+	var time_limit: float = float(level_data.get("time_limit", 300.0))
+	var ratio := clampf(time_left / maxf(1.0, time_limit), 0.0, 1.0)
+	var speed_pts := int(round(ratio * 8.0))
+	var total := clampi(theme_pts + coverage_pts + harmony_pts + heritage_pts + speed_pts, 0, 100)
+
+	var badges: Array[String] = []
+	if nusantara_count >= 2:
+		badges.append("★ Nusantara Chic")
+	if acc_count >= 3:
+		badges.append(GameState.t("★ Detail Maksimal", "★ Accessorized Pro"))
+	if harmony_mode == "contrast" and harmony_pts >= 10:
+		badges.append(GameState.t("★ Ratu Kontras Hipdut", "★ Hipdut Contrast Royalty"))
+	if harmony_mode == "soft" and theme_pts >= 38:
+		badges.append(GameState.t("★ Pastel Impian", "★ Pastel Dream"))
+	if harmony_mode == "bold" and theme_pts >= 36:
+		badges.append(GameState.t("★ Siap Panggung!", "★ Stage Ready!"))
+	if speed_pts >= 6:
+		badges.append(GameState.t("★ Kilat Berkelas", "★ Speed Stylist"))
+
+	var stars := 1
+	var rank := "C"
+	if total >= 88:
+		stars = 3; rank = "S"
+	elif total >= 74:
+		stars = 3; rank = "A"
+	elif total >= 58:
+		stars = 2; rank = "B"
+	else:
+		stars = 1; rank = "C"
+
+	var sum_id := "Congrats! Alya would definitely like this!" if total >= 74 else ("Bagus! Sedikit lagi jadi sempurna!" if total >= 58 else "Hmm... coba sesuaikan lagi dengan temanya ya!")
+	var sum_en := "Congrats! Alya would definitely like this!" if total >= 74 else ("Lovely! Just a few tweaks from perfection!" if total >= 58 else "Hmm... try matching the occasion theme a bit closer!")
+
+	return {
+		"score": total,
+		"stars": stars,
+		"rank": rank,
+		"theme_pts": theme_pts,
+		"coverage_pts": coverage_pts,
+		"harmony_pts": harmony_pts,
+		"heritage_pts": heritage_pts,
+		"speed_pts": speed_pts,
+		"badges": badges,
+		"summary_id": sum_id,
+		"summary_en": sum_en
+	}

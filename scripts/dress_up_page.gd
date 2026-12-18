@@ -1,558 +1,594 @@
 extends Control
 
-# Style note: Sekala Boutique cozy pastel-wood palette (#4A2E25 ink, #FFF5EB cream, #F6D9C8 blush).
-const CONFIG := {
-	"default_category": "Top",
-	"slots_per_page": 8,
-	"thumbnail_crop_padding": 12,
-	"supported_extensions": ["png", "webp", "jpg", "jpeg"],
-	"categories": [
-		{
-			"id": "Top",
-			"folder": "res://assets/outfits/Top",
-			"button_path": "WardrobeUI/CategoryButtons/TopButton",
-			"icon_path": "res://assets/ui/Top.png",
-			"strict_accessory_slots": false,
-			"z_index": 2,
-		},
-		{
-			"id": "Bottom",
-			"folder": "res://assets/outfits/Bottom",
-			"button_path": "WardrobeUI/CategoryButtons/BottomButton",
-			"icon_path": "res://assets/ui/Bottom.png",
-			"strict_accessory_slots": false,
-			"z_index": 1,
-		},
-		{
-			"id": "Outer",
-			"folder": "res://assets/outfits/Outer",
-			"button_path": "WardrobeUI/CategoryButtons/OuterButton",
-			"icon_path": "res://assets/ui/Outer.png",
-			"strict_accessory_slots": false,
-			"z_index": 3,
-		},
-		{
-			"id": "Accessories",
-			"folder": "res://assets/outfits/Accessories",
-			"button_path": "WardrobeUI/CategoryButtons/AccessoriesButton",
-			"icon_path": "res://assets/ui/Accessories.png",
-			"strict_accessory_slots": true,
-			"z_index": 4,
-		},
-	],
-	# Strict Accessories naming rule: <type>_<item_name>.png
-	# Cropped PNGs snap to `position` and `scale`.
-	# Full-canvas PNGs (same size as Base chibi Alya.png, 1536x2048) align to BaseCharacter automatically.
-	"accessory_slots": {
-		"shoes": {
-			"position": Vector2(410, 533),
-			"scale": Vector2(0.214, 0.214),
-			"z_index": 0,
-			"under_clothes": true,
-		},
-		"ribbon": {
-			"position": Vector2(462, 198),
-			"scale": Vector2(0.214, 0.214),
-			"z_index": 8,
-			"under_clothes": false,
-		},
-		"hat": {
-			"position": Vector2(398, 168),
-			"scale": Vector2(0.214, 0.214),
-			"z_index": 9,
-			"under_clothes": false,
-		},
-		"glasses": {
-			"position": Vector2(392, 248),
-			"scale": Vector2(0.214, 0.214),
-			"z_index": 7,
-			"under_clothes": false,
-		},
-		"earring": {
-			"position": Vector2(460, 264),
-			"scale": Vector2(0.214, 0.214),
-			"z_index": 6,
-			"under_clothes": false,
-		},
-		"necklace": {
-			"position": Vector2(412, 322),
-			"scale": Vector2(0.214, 0.214),
-			"z_index": 4,
-			"under_clothes": false,
-		},
-		"armband": {
-			"position": Vector2(468, 374),
-			"scale": Vector2(0.214, 0.214),
-			"z_index": 5,
-			"under_clothes": false,
-		},
-		"glove": {
-			"position": Vector2(419, 422),
-			"scale": Vector2(0.214, 0.214),
-			"z_index": 5,
-			"under_clothes": false,
-		},
-		"ring": {
-			"position": Vector2(498, 420),
-			"scale": Vector2(0.214, 0.214),
-			"z_index": 6,
-			"under_clothes": false,
-		},
-	},
-	"category_active_modulate": Color(1.0, 1.0, 1.0, 1.0),
-	"category_inactive_modulate": Color(0.86, 0.80, 0.76, 0.85),
-	"slot_selected_bg": Color(0.97, 0.84, 0.78, 0.28),
-	"slot_selected_border": Color(0.76, 0.44, 0.36, 0.95),
-	"category_selected_border": Color(0.85, 0.52, 0.36, 1.0),
+const ITEMS_PER_PAGE := 8
+
+var _lvl: Dictionary
+var _current_cat: String = "Top"
+var _page_idx: int = 0
+var _time_left: float = 300.0
+var _timer_active: bool = true
+var _last_tick_sec: int = -1
+var _submitted: bool = false
+
+var _equipped: Dictionary = {
+	"Top": null, "Bottom": null, "Outer": null, "Accessories": {}
 }
+var _undo_stack: Array = []
 
-@onready var character_preview: Node2D = $CharacterPreview
-@onready var base_character: Sprite2D = $CharacterPreview/BaseCharacter
-@onready var wardrobe_slots_container: Control = $WardrobeUI/WardrobeSlots
-@onready var pagination_bar: HBoxContainer = $WardrobeUI/PaginationBar
-@onready var prev_button: Button = $WardrobeUI/PaginationBar/PrevButton
-@onready var page_label: Label = $WardrobeUI/PaginationBar/PageLabel
-@onready var next_button: Button = $WardrobeUI/PaginationBar/NextButton
-
-var _categories_by_id: Dictionary = {}
-var _category_buttons: Dictionary = {}
-var _category_frames: Dictionary = {}
-var _slot_buttons: Array[TextureButton] = []
-var _slot_frames: Array[Panel] = []
-
-var _preset_sprites: Dictionary = {} # res_path -> Sprite2D
-var _dynamic_sprites: Dictionary = {} # res_path -> Sprite2D
-var _texture_cache: Dictionary = {} # res_path -> Texture2D
-var _preview_cache: Dictionary = {} # res_path -> Texture2D
-
-var _current_category: String = ""
-var _current_items: Array[String] = []
-var _current_page: int = 0
-
-var _equipped_single: Dictionary = {} # category_id -> res_path
-var _equipped_accessories: Dictionary = {} # accessory_slot_type -> res_path
-
+var _chibi: ChibiPreview
+var _timer_lbl: Label
+var _timer_pill: PanelContainer
+var _style_bar: ProgressBar
+var _style_val_lbl: Label
+var _grid: GridContainer
+var _page_bar: HBoxContainer
+var _page_lbl: Label
+var _tab_btns: Dictionary = {}
+var _reaction_lbl: Label
+var _portrait: TextureRect
+var _emote_badge: TextureRect
+var _wearing_bar: HBoxContainer
+var _finish_btn: Button
+var _flash_rect: ColorRect
+var _hint_popup: PanelContainer
+var _pause: CanvasLayer
+var _pulse_time: float = 0.0
 
 func _ready() -> void:
-	_setup_character_initial_state()
-	_setup_category_buttons()
-	_setup_wardrobe_slots()
-	_setup_pagination()
-	select_category(CONFIG["default_category"])
-
-
-func select_category(category_id: String, reset_page: bool = true) -> void:
-	if not _categories_by_id.has(category_id):
-		return
-
-	_current_category = category_id
-	if reset_page:
-		_current_page = 0
-
-	var category_cfg: Dictionary = _categories_by_id[category_id]
-	_current_items = _scan_category_images(
-		category_cfg["folder"],
-		bool(category_cfg.get("strict_accessory_slots", false))
-	)
-	_update_category_button_visuals()
-	_render_current_page()
-
-
-func refresh_wardrobe() -> void:
-	if _current_category.is_empty():
-		return
-	select_category(_current_category, false)
-
-
-func parse_accessory_slot(res_path: String) -> String:
-	var base_name := res_path.get_file().get_basename().to_lower()
-	var sep_idx := base_name.find("_")
-	if sep_idx <= 0 or sep_idx >= base_name.length() - 1:
-		return ""
-	var slot_type := base_name.substr(0, sep_idx)
-	var accessory_slots: Dictionary = CONFIG["accessory_slots"]
-	if accessory_slots.has(slot_type):
-		return slot_type
-	return ""
-
-
-func get_wardrobe_state() -> Dictionary:
-	var slots_per_page: int = CONFIG["slots_per_page"]
-	var total_pages: int = maxi(1, ceili(float(_current_items.size()) / float(slots_per_page)))
-	var equipped: Array[String] = []
-	for path in _equipped_single.values():
-		if not String(path).is_empty():
-			equipped.append(path)
-	for path in _equipped_accessories.values():
-		if not String(path).is_empty():
-			equipped.append(path)
-	return {
-		"category": _current_category,
-		"page": _current_page,
-		"total_pages": total_pages,
-		"item_count": _current_items.size(),
-		"pagination_visible": pagination_bar.visible,
-		"equipped": equipped,
-		"equipped_accessories": _equipped_accessories.duplicate(),
-	}
-
-
-func _setup_character_initial_state() -> void:
-	base_character.visible = true
-	_collect_and_hide_outfit_sprites(character_preview)
-
-
-func _collect_and_hide_outfit_sprites(node: Node) -> void:
-	for child in node.get_children():
-		if child is Sprite2D and child != base_character:
-			var sprite := child as Sprite2D
-			sprite.visible = false
-			if sprite.texture != null and not sprite.texture.resource_path.is_empty():
-				_preset_sprites[sprite.texture.resource_path] = sprite
-		_collect_and_hide_outfit_sprites(child)
-
-
-func _setup_category_buttons() -> void:
-	var selected_style := _create_highlight_style(Color(0, 0, 0, 0), CONFIG["category_selected_border"], 3, 11)
-	for entry in CONFIG["categories"]:
-		var category_cfg: Dictionary = entry
-		var cat_id: String = category_cfg["id"]
-		_categories_by_id[cat_id] = category_cfg
-
-		var button := get_node_or_null(category_cfg["button_path"]) as TextureButton
-		if button == null:
-			continue
-
-		if button.texture_normal == null:
-			button.texture_normal = _load_texture(category_cfg["icon_path"])
-
-		var frame := _attach_highlight_frame(button, selected_style, 2)
-		_category_buttons[cat_id] = button
-		_category_frames[cat_id] = frame
-		button.pressed.connect(select_category.bind(cat_id, true))
-
-
-func _setup_wardrobe_slots() -> void:
-	var selected_style := _create_highlight_style(
-		CONFIG["slot_selected_bg"],
-		CONFIG["slot_selected_border"],
-		2,
-		8
-	)
-	_slot_buttons.clear()
-	_slot_frames.clear()
-
-	for i in range(CONFIG["slots_per_page"]):
-		var slot_node := wardrobe_slots_container.get_node_or_null("Slot%d" % (i + 1)) as TextureButton
-		if slot_node == null:
-			continue
-		var frame := _attach_highlight_frame(slot_node, selected_style)
-		_slot_buttons.append(slot_node)
-		_slot_frames.append(frame)
-		slot_node.pressed.connect(_on_slot_pressed.bind(i))
-
-
-func _setup_pagination() -> void:
-	pagination_bar.visible = false
-	prev_button.pressed.connect(_on_prev_page_pressed)
-	next_button.pressed.connect(_on_next_page_pressed)
-
-
-func _create_highlight_style(bg_color: Color, border_color: Color, border_width: int, radius: int) -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = bg_color
-	style.border_color = border_color
-	style.border_width_left = border_width
-	style.border_width_top = border_width
-	style.border_width_right = border_width
-	style.border_width_bottom = border_width
-	style.corner_radius_top_left = radius
-	style.corner_radius_top_right = radius
-	style.corner_radius_bottom_right = radius
-	style.corner_radius_bottom_left = radius
-	return style
-
-
-func _attach_highlight_frame(target: Control, style: StyleBoxFlat, inset: int = 0) -> Panel:
-	var frame := Panel.new()
-	frame.name = "HighlightFrame"
-	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
-	frame.offset_left = inset
-	frame.offset_top = inset
-	frame.offset_right = -inset
-	frame.offset_bottom = -inset
-	frame.add_theme_stylebox_override("panel", style)
-	frame.visible = false
-	target.add_child(frame)
-	return frame
-
-
-func _update_category_button_visuals() -> void:
-	for cat_id in _category_buttons.keys():
-		var button: TextureButton = _category_buttons[cat_id]
-		var frame: Panel = _category_frames[cat_id]
-		var is_active: bool = (cat_id == _current_category)
-		button.modulate = CONFIG["category_active_modulate"] if is_active else CONFIG["category_inactive_modulate"]
-		frame.visible = is_active
-
-
-func _scan_category_images(folder_path: String, strict_accessory_slots: bool = false) -> Array[String]:
-	var results: Array[String] = []
-	var seen: Dictionary = {}
-	var dir := DirAccess.open(folder_path)
-	if dir == null:
-		return results
-
-	var supported: Array = CONFIG["supported_extensions"]
-	var valid_prefixes := ", ".join(CONFIG["accessory_slots"].keys())
-
-	dir.list_dir_begin()
-	var file_name := dir.get_next()
-	while not file_name.is_empty():
-		if not dir.current_is_dir() and not file_name.begins_with("."):
-			var clean_name := file_name
-			if clean_name.ends_with(".import"):
-				clean_name = clean_name.trim_suffix(".import")
-			elif clean_name.ends_with(".remap"):
-				clean_name = clean_name.trim_suffix(".remap")
-
-			var ext := clean_name.get_extension().to_lower()
-			if supported.has(ext):
-				var full_path := folder_path.path_join(clean_name)
-				if not seen.has(full_path):
-					seen[full_path] = true
-					if strict_accessory_slots and parse_accessory_slot(full_path).is_empty():
-						push_warning(
-							"Skipped accessory '%s': filename must follow <type>_<name>.png (valid types: %s)."
-							% [clean_name, valid_prefixes]
-						)
-					else:
-						results.append(full_path)
-		file_name = dir.get_next()
-	dir.list_dir_end()
-
-	results.sort()
-	return results
-
-
-func _load_texture(res_path: String) -> Texture2D:
-	if _texture_cache.has(res_path):
-		return _texture_cache[res_path]
-
-	var tex: Texture2D = null
-	if ResourceLoader.exists(res_path):
-		tex = ResourceLoader.load(res_path) as Texture2D
-
-	if tex == null:
-		var abs_path := ProjectSettings.globalize_path(res_path)
-		var image := Image.new()
-		if image.load(abs_path) == OK:
-			tex = ImageTexture.create_from_image(image)
-
-	if tex != null:
-		_texture_cache[res_path] = tex
-	return tex
-
-
-func _get_preview_texture(res_path: String) -> Texture2D:
-	if _preview_cache.has(res_path):
-		return _preview_cache[res_path]
-
-	var tex := _load_texture(res_path)
-	if tex == null:
-		return null
-
-	var image := tex.get_image()
-	if image == null or image.is_empty():
-		_preview_cache[res_path] = tex
-		return tex
-
-	var used_rect := image.get_used_rect()
-	if not used_rect.has_area():
-		_preview_cache[res_path] = tex
-		return tex
-
-	var pad: int = CONFIG["thumbnail_crop_padding"]
-	var bounds := Rect2i(Vector2i.ZERO, image.get_size())
-	var padded_rect := used_rect.grow(pad).intersection(bounds)
-
-	var atlas := AtlasTexture.new()
-	atlas.atlas = tex
-	atlas.region = Rect2(padded_rect)
-	_preview_cache[res_path] = atlas
-	return atlas
-
-
-func _format_item_tooltip(category_id: String, item_path: String) -> String:
-	var base_name := item_path.get_file().get_basename()
-	var category_cfg: Dictionary = _categories_by_id[category_id]
-	if bool(category_cfg.get("strict_accessory_slots", false)):
-		var slot_type := parse_accessory_slot(item_path)
-		if not slot_type.is_empty():
-			var item_label := base_name.substr(slot_type.length() + 1).replace("_", " ").capitalize()
-			return "%s: %s" % [slot_type.capitalize(), item_label]
-	return base_name.replace("_", " ").capitalize()
-
-
-func _render_current_page() -> void:
-	var slots_per_page: int = CONFIG["slots_per_page"]
-	var total_items: int = _current_items.size()
-	var total_pages: int = maxi(1, ceili(float(total_items) / float(slots_per_page)))
-	_current_page = clampi(_current_page, 0, total_pages - 1)
-
-	var start_index: int = _current_page * slots_per_page
-	for i in range(_slot_buttons.size()):
-		var button := _slot_buttons[i]
-		var frame := _slot_frames[i]
-		var item_index := start_index + i
-
-		if item_index < total_items:
-			var item_path := _current_items[item_index]
-			button.texture_normal = _get_preview_texture(item_path)
-			button.disabled = false
-			button.mouse_filter = Control.MOUSE_FILTER_STOP
-			button.tooltip_text = _format_item_tooltip(_current_category, item_path)
-			frame.visible = _is_item_equipped(_current_category, item_path)
-		else:
-			button.texture_normal = null
-			button.disabled = true
-			button.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			button.tooltip_text = ""
-			frame.visible = false
-
-	pagination_bar.visible = total_items > slots_per_page
-	page_label.text = "%d / %d" % [_current_page + 1, total_pages]
-
-
-func _on_prev_page_pressed() -> void:
-	var slots_per_page: int = CONFIG["slots_per_page"]
-	var total_pages: int = maxi(1, ceili(float(_current_items.size()) / float(slots_per_page)))
-	if total_pages <= 1:
-		return
-	_current_page = (_current_page - 1 + total_pages) % total_pages
-	_render_current_page()
-
-
-func _on_next_page_pressed() -> void:
-	var slots_per_page: int = CONFIG["slots_per_page"]
-	var total_pages: int = maxi(1, ceili(float(_current_items.size()) / float(slots_per_page)))
-	if total_pages <= 1:
-		return
-	_current_page = (_current_page + 1) % total_pages
-	_render_current_page()
-
-
-func _on_slot_pressed(slot_index: int) -> void:
-	var item_index: int = _current_page * int(CONFIG["slots_per_page"]) + slot_index
-	if item_index < 0 or item_index >= _current_items.size():
-		return
-
-	var item_path: String = _current_items[item_index]
-	_toggle_outfit(_current_category, item_path)
-	_render_current_page()
-
-
-func _is_item_equipped(category_id: String, item_path: String) -> bool:
-	var category_cfg: Dictionary = _categories_by_id[category_id]
-	if bool(category_cfg.get("strict_accessory_slots", false)):
-		var slot_type := parse_accessory_slot(item_path)
-		if slot_type.is_empty():
-			return false
-		return _equipped_accessories.get(slot_type, "") == item_path
-	return _equipped_single.get(category_id, "") == item_path
-
-
-func _toggle_outfit(category_id: String, item_path: String) -> void:
-	var category_cfg: Dictionary = _categories_by_id[category_id]
-	if bool(category_cfg.get("strict_accessory_slots", false)):
-		var slot_type := parse_accessory_slot(item_path)
-		if slot_type.is_empty():
+	_lvl = GameState.get_current_level()
+	_time_left = float(_lvl.get("time_limit", 300.0))
+	AudioManager.play_bgm(str(_lvl.get("bgm", "hangout")), 0.85)
+	_build_ui()
+	_refresh_all()
+
+func _process(delta: float) -> void:
+	_pulse_time += delta
+	if _chibi:
+		_chibi.position.y = OutfitCatalog.CHARACTER_CENTER.y + sin(_pulse_time * 1.9) * 2.2
+
+	if _finish_btn and not _finish_btn.is_hovered() and _equipped["Top"] != null and _equipped["Bottom"] != null:
+		var ps := 1.0 + sin(_pulse_time * 4.0) * 0.03
+		_finish_btn.scale = Vector2(ps, ps)
+
+	if _timer_active and not _submitted:
+		_time_left -= delta
+		if _time_left <= 0.0:
+			_time_left = 0.0
+			_timer_active = false
+			_update_timer_display()
+			_on_submit()
 			return
+		_update_timer_display()
 
-		var current_acc_path: String = _equipped_accessories.get(slot_type, "")
-		if current_acc_path == item_path:
-			_set_item_sprite_visible(category_id, item_path, false)
-			_equipped_accessories.erase(slot_type)
-			return
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_Z and event.ctrl_pressed:
+			_on_undo()
 
-		if not current_acc_path.is_empty():
-			_set_item_sprite_visible(category_id, current_acc_path, false)
-
-		_set_item_sprite_visible(category_id, item_path, true)
-		_equipped_accessories[slot_type] = item_path
-		return
-
-	var current_path: String = _equipped_single.get(category_id, "")
-	if current_path == item_path:
-		_set_item_sprite_visible(category_id, item_path, false)
-		_equipped_single.erase(category_id)
-		return
-
-	if not current_path.is_empty():
-		_set_item_sprite_visible(category_id, current_path, false)
-
-	_set_item_sprite_visible(category_id, item_path, true)
-	_equipped_single[category_id] = item_path
-
-
-func _set_item_sprite_visible(category_id: String, item_path: String, is_visible: bool) -> void:
-	var sprite := _get_or_create_outfit_sprite(category_id, item_path)
-	if sprite != null:
-		sprite.visible = is_visible
-
-
-func _get_or_create_outfit_sprite(category_id: String, item_path: String) -> Sprite2D:
-	var category_cfg: Dictionary = _categories_by_id[category_id]
-	var is_accessory := bool(category_cfg.get("strict_accessory_slots", false))
-
-	if _preset_sprites.has(item_path):
-		var preset: Sprite2D = _preset_sprites[item_path]
-		if is_accessory:
-			var slot_type := parse_accessory_slot(item_path)
-			if not slot_type.is_empty():
-				var slot_cfg: Dictionary = CONFIG["accessory_slots"][slot_type]
-				if not bool(slot_cfg.get("under_clothes", false)):
-					preset.z_index = int(slot_cfg["z_index"])
-		else:
-			preset.z_index = int(category_cfg["z_index"])
-		return preset
-
-	if _dynamic_sprites.has(item_path):
-		return _dynamic_sprites[item_path]
-
-	var tex := _load_texture(item_path)
-	if tex == null:
-		return null
-
-	var sprite := Sprite2D.new()
-	sprite.name = "Dynamic_%s_%s" % [category_id, item_path.get_file().get_basename()]
-	sprite.texture = tex
-	sprite.visible = false
-
-	var is_full_canvas := (
-		base_character.texture != null
-		and tex.get_size() == base_character.texture.get_size()
-	)
-
-	if is_accessory:
-		var slot_type := parse_accessory_slot(item_path)
-		var slot_cfg: Dictionary = CONFIG["accessory_slots"].get(slot_type, {})
-		if is_full_canvas or slot_cfg.is_empty():
-			sprite.position = base_character.position
-			sprite.scale = base_character.scale
-		else:
-			sprite.position = slot_cfg["position"]
-			sprite.scale = slot_cfg["scale"]
-		sprite.z_index = int(slot_cfg.get("z_index", category_cfg["z_index"]))
-		character_preview.add_child(sprite)
-		if bool(slot_cfg.get("under_clothes", false)):
-			character_preview.move_child(sprite, base_character.get_index() + 1)
+func _update_timer_display() -> void:
+	var secs_total := int(ceil(_time_left))
+	var mm := secs_total / 60
+	var ss := secs_total % 60
+	_timer_lbl.text = "%02d:%02d" % [mm, ss]
+	if secs_total <= 30:
+		_timer_lbl.add_theme_color_override("font_color", Color(1.0, 0.35, 0.35, 1.0))
+		if secs_total != _last_tick_sec and secs_total > 0:
+			_last_tick_sec = secs_total
+			AudioManager.play_sfx("tick", 0.03, 0.55)
+	elif secs_total <= 60:
+		_timer_lbl.add_theme_color_override("font_color", Color(1.0, 0.80, 0.32, 1.0))
 	else:
-		sprite.position = base_character.position
-		sprite.scale = base_character.scale
-		sprite.z_index = int(category_cfg["z_index"])
-		character_preview.add_child(sprite)
+		_timer_lbl.add_theme_color_override("font_color", UITheme.COL_CREAM)
 
-	_dynamic_sprites[item_path] = sprite
-	return sprite
+func _build_ui() -> void:
+	var bg := TextureRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.texture = OutfitCatalog.load_texture_safe("res://assets/backgrounds/Background dress up.png")
+	add_child(bg)
+
+	UITheme.add_ambient_petals(self, false)
+	UITheme.make_vignette(self, 0.18)
+
+	_chibi = ChibiPreview.new()
+	_chibi.position = OutfitCatalog.CHARACTER_CENTER
+	_chibi.scale = OutfitCatalog.CHARACTER_SCALE
+	add_child(_chibi)
+
+	var lvl_pill := UITheme.make_pill_panel(Color(0.24, 0.13, 0.08, 0.90), UITheme.COL_GOLD)
+	lvl_pill.position = Vector2(22, 16)
+	var lvl_lbl := UITheme.make_label(
+		"Lv.%d  %s  •  %s" % [int(_lvl["id"]), GameState.get_level_title(GameState.current_level_idx), GameState.get_level_theme(GameState.current_level_idx)],
+		15, UITheme.COL_GOLD_BRIGHT
+	)
+	lvl_pill.add_child(lvl_lbl)
+	add_child(lvl_pill)
+
+	var meter_pill := UITheme.make_pill_panel(Color(0.24, 0.13, 0.08, 0.88), UITheme.COL_GOLD)
+	meter_pill.position = Vector2(610, 14)
+	meter_pill.custom_minimum_size = Vector2(290, 42)
+	var mh := HBoxContainer.new()
+	mh.add_theme_constant_override("separation", 8)
+	mh.add_child(UITheme.make_label(GameState.t("Gaya", "Style"), 14, UITheme.COL_CREAM))
+	_style_bar = ProgressBar.new()
+	_style_bar.min_value = 0; _style_bar.max_value = 100; _style_bar.value = 0
+	_style_bar.show_percentage = false
+	_style_bar.custom_minimum_size = Vector2(150, 18)
+	_style_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_style_bar.add_theme_stylebox_override("background", UITheme.style_box(Color(0.14, 0.08, 0.05, 0.95), UITheme.COL_WOOD_MID, 9, 1, 0, 0, 0))
+	_style_bar.add_theme_stylebox_override("fill", UITheme.style_box(UITheme.COL_GOLD, UITheme.COL_GOLD_BRIGHT, 9, 1, 0, 0, 0))
+	mh.add_child(_style_bar)
+	_style_val_lbl = UITheme.make_label("0%", 14, UITheme.COL_GOLD_BRIGHT)
+	_style_val_lbl.custom_minimum_size = Vector2(44, 0)
+	mh.add_child(_style_val_lbl)
+	meter_pill.add_child(mh)
+	add_child(meter_pill)
+
+	_timer_pill = UITheme.make_pill_panel(Color(0.26, 0.14, 0.09, 0.92), UITheme.COL_GOLD)
+	_timer_pill.position = Vector2(990, 14)
+	var th := HBoxContainer.new()
+	th.add_theme_constant_override("separation", 6)
+	var ck := TextureRect.new()
+	ck.texture = OutfitCatalog.load_texture_safe("res://assets/ui_v2/clock_icon.png")
+	ck.custom_minimum_size = Vector2(24, 24); ck.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ck.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	th.add_child(ck)
+	_timer_lbl = UITheme.make_label("05:00", 19, UITheme.COL_CREAM)
+	th.add_child(_timer_lbl)
+	_timer_pill.add_child(th)
+	add_child(_timer_pill)
+
+	var btn_music := UITheme.make_icon_button("res://assets/ui_v2/music_off.png" if GameState.music_muted else "res://assets/ui_v2/music_on.png", 40)
+	btn_music.position = Vector2(1136, 15)
+	btn_music.pressed.connect(func():
+		AudioManager.toggle_music_mute()
+		var ic := OutfitCatalog.load_texture_safe("res://assets/ui_v2/music_off.png" if GameState.music_muted else "res://assets/ui_v2/music_on.png")
+		if ic: btn_music.icon = ic
+	)
+	add_child(btn_music)
+
+	var btn_pause := UITheme.make_wood_button("II", 15, Vector2(44, 40))
+	btn_pause.position = Vector2(1188, 15)
+	btn_pause.pressed.connect(func(): _pause.toggle())
+	add_child(btn_pause)
+
+	# Right-Side Wooden Wardrobe Shelf (exact fit for 4x2 grid of 102x166 slots + pagination)
+	var shelf := UITheme.make_wood_panel(0.92, 22)
+	shelf.position = Vector2(644, 72)
+	shelf.size = Vector2(612, 444)
+	add_child(shelf)
+
+	var sh_hbox := HBoxContainer.new()
+	sh_hbox.add_theme_constant_override("separation", 12)
+	shelf.add_child(sh_hbox)
+
+	var tabs_col := VBoxContainer.new()
+	tabs_col.custom_minimum_size = Vector2(106, 0)
+	tabs_col.add_theme_constant_override("separation", 10)
+	sh_hbox.add_child(tabs_col)
+
+	for cat in OutfitCatalog.CATEGORIES:
+		var tb := Button.new()
+		tb.custom_minimum_size = Vector2(104, 90)
+		tb.focus_mode = Control.FOCUS_NONE
+		tb.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var ic := OutfitCatalog.load_texture_safe("res://assets/ui/%s.png" % cat)
+		if ic != null:
+			tb.icon = ic
+			tb.expand_icon = true
+			tb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			tb.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		tb.text = cat
+		tb.add_theme_font_size_override("font_size", 12)
+		tb.pressed.connect(func():
+			AudioManager.play_sfx("tab", 0.05, 0.7)
+			_current_cat = cat
+			_page_idx = 0
+			_refresh_tabs()
+			_populate_grid()
+		)
+		UITheme.attach_juicy_button(tb)
+		_tab_btns[cat] = tb
+		tabs_col.add_child(tb)
+
+	var grid_col := VBoxContainer.new()
+	grid_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid_col.add_theme_constant_override("separation", 8)
+	sh_hbox.add_child(grid_col)
+
+	_grid = GridContainer.new()
+	_grid.columns = 4
+	_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_grid.add_theme_constant_override("h_separation", 8)
+	_grid.add_theme_constant_override("v_separation", 8)
+	grid_col.add_child(_grid)
+
+	_page_bar = HBoxContainer.new()
+	_page_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	_page_bar.add_theme_constant_override("separation", 14)
+	var b_prev := UITheme.make_wood_button("◀", 14, Vector2(46, 32))
+	b_prev.pressed.connect(func():
+		if _page_idx > 0:
+			_page_idx -= 1; _populate_grid()
+	)
+	_page_lbl = UITheme.make_label("1 / 1", 15, UITheme.COL_GOLD_BRIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+	var b_next := UITheme.make_wood_button("▶", 14, Vector2(46, 32))
+	b_next.pressed.connect(func():
+		var total_pages := maxi(1, int(ceil(float(OutfitCatalog.get_items(_current_cat).size()) / float(ITEMS_PER_PAGE))))
+		if _page_idx + 1 < total_pages:
+			_page_idx += 1; _populate_grid()
+	)
+	_page_bar.add_child(b_prev); _page_bar.add_child(_page_lbl); _page_bar.add_child(b_next)
+	grid_col.add_child(_page_bar)
+
+	var util := HBoxContainer.new()
+	util.position = Vector2(26, 520)
+	util.add_theme_constant_override("separation", 8)
+	add_child(util)
+
+	var b_undo := UITheme.make_wood_button(GameState.t("↩ Undo", "↩ Undo"), 14, Vector2(88, 36))
+	b_undo.pressed.connect(_on_undo)
+	var b_rand := UITheme.make_wood_button(GameState.t("🎲 Acak", "🎲 Random"), 14, Vector2(96, 36))
+	b_rand.pressed.connect(_on_randomize)
+	var b_clr := UITheme.make_wood_button(GameState.t("✕ Lepas", "✕ Clear"), 14, Vector2(92, 36))
+	b_clr.pressed.connect(_on_clear_all)
+	var b_hint := UITheme.make_wood_button(GameState.t("💡 Tips", "💡 Hint"), 14, Vector2(86, 36))
+	b_hint.pressed.connect(_toggle_hint)
+	util.add_child(b_undo); util.add_child(b_rand); util.add_child(b_clr); util.add_child(b_hint)
+
+	_wearing_bar = HBoxContainer.new()
+	_wearing_bar.position = Vector2(26, 480)
+	_wearing_bar.add_theme_constant_override("separation", 6)
+	add_child(_wearing_bar)
+
+	# Positioned cleanly LEFT of Alya's portrait (x=738..1028) & BELOW wardrobe (y=522..568)
+	_finish_btn = UITheme.make_gold_button(GameState.t("★ SELESAI & NILAI", "★ FINISH & SCORE"), 18, Vector2(290, 46))
+	_finish_btn.position = Vector2(738, 522)
+	_finish_btn.pressed.connect(_on_submit)
+	add_child(_finish_btn)
+
+	# Bottom Dialogue Reaction Box (width keeps text cleanly left of portrait!)
+	var rbox := UITheme.make_wood_panel(0.90, 20)
+	rbox.position = Vector2(26, 578)
+	rbox.size = Vector2(1042, 122)
+	add_child(rbox)
+
+	var rvb := VBoxContainer.new()
+	rvb.add_theme_constant_override("separation", 4)
+	rbox.add_child(rvb)
+
+	var a_name := UITheme.make_label("Alya", 18, UITheme.COL_GOLD_BRIGHT)
+	rvb.add_child(a_name)
+
+	_reaction_lbl = UITheme.make_label(
+		GameState.t(
+			"Pilih pakaian dari lemari di kanan! Aku butuh gaya: %s.",
+			"Pick clothes from the wardrobe on the right! I'm going for: %s."
+		) % GameState.get_level_theme(GameState.current_level_idx),
+		19, UITheme.COL_CREAM
+	)
+	_reaction_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_reaction_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rvb.add_child(_reaction_lbl)
+
+	_portrait = TextureRect.new()
+	_portrait.position = Vector2(1062, 474)
+	_portrait.size = Vector2(210, 246)
+	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_portrait.pivot_offset = Vector2(105, 220)
+	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_portrait.texture = OutfitCatalog.load_texture_safe("res://assets/characters/Alya/Alya default.png")
+	add_child(_portrait)
+
+	_emote_badge = TextureRect.new()
+	_emote_badge.position = Vector2(1078, 492)
+	_emote_badge.size = Vector2(46, 46)
+	_emote_badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_emote_badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_emote_badge.visible = false
+	_emote_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_emote_badge)
+
+	_hint_popup = UITheme.make_cream_panel(16)
+	_hint_popup.position = Vector2(26, 68)
+	_hint_popup.custom_minimum_size = Vector2(360, 0)
+	_hint_popup.visible = false
+	var hl := UITheme.make_label(GameState.get_level_hint(GameState.current_level_idx), 14, UITheme.COL_TEXT_DARK)
+	hl.add_theme_color_override("font_shadow_color", Color(0,0,0,0))
+	hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hint_popup.add_child(hl)
+	add_child(_hint_popup)
+
+	_flash_rect = ColorRect.new()
+	_flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_flash_rect.color = Color(1, 0.98, 0.92, 0.0)
+	_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_flash_rect)
+
+	var ps := load("res://scenes/pause_overlay.tscn") as PackedScene
+	if ps:
+		_pause = ps.instantiate()
+		add_child(_pause)
+
+func _refresh_all() -> void:
+	_refresh_tabs()
+	_populate_grid()
+	_chibi.apply_outfit(_equipped)
+	_update_style_meter()
+	_refresh_wearing_chips()
+
+func _refresh_tabs() -> void:
+	for cat in OutfitCatalog.CATEGORIES:
+		var tb: Button = _tab_btns[cat]
+		var active := (cat == _current_cat)
+		tb.add_theme_stylebox_override("normal", UITheme.style_box(
+			UITheme.COL_GOLD if active else Color(0.95, 0.88, 0.76, 0.92),
+			UITheme.COL_TEXT_DARK if active else UITheme.COL_WOOD_MID,
+			14, 3 if active else 2, 4, 6, 6
+		))
+		tb.add_theme_stylebox_override("hover", UITheme.style_box(
+			UITheme.COL_GOLD_BRIGHT if active else Color(0.99, 0.94, 0.84, 1.0),
+			UITheme.COL_TEXT_DARK, 14, 3, 6, 6, 6
+		))
+		tb.add_theme_color_override("font_color", UITheme.COL_TEXT_DARK)
+
+func _populate_grid() -> void:
+	for ch in _grid.get_children():
+		ch.queue_free()
+
+	var all_items := OutfitCatalog.get_items(_current_cat)
+	var total_pages := maxi(1, int(ceil(float(all_items.size()) / float(ITEMS_PER_PAGE))))
+	_page_idx = clampi(_page_idx, 0, total_pages - 1)
+	_page_bar.visible = (all_items.size() > ITEMS_PER_PAGE)
+	_page_lbl.text = "%d / %d" % [_page_idx + 1, total_pages]
+
+	var start := _page_idx * ITEMS_PER_PAGE
+	var end := mini(all_items.size(), start + ITEMS_PER_PAGE)
+
+	for i in range(start, end):
+		var item: Dictionary = all_items[i]
+		var is_eq := _is_item_equipped(item)
+		var slot_btn := Button.new()
+		slot_btn.custom_minimum_size = Vector2(102, 166)
+		slot_btn.focus_mode = Control.FOCUS_NONE
+		slot_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		slot_btn.tooltip_text = OutfitCatalog.get_item_display_name(item)
+		slot_btn.add_theme_stylebox_override("normal", UITheme.style_box(
+			Color(1.0, 0.93, 0.72, 0.98) if is_eq else Color(0.97, 0.91, 0.81, 0.92),
+			UITheme.COL_GOLD_BRIGHT if is_eq else UITheme.COL_WOOD_MID,
+			14, 4 if is_eq else 2, 4, 4, 4
+		))
+		slot_btn.add_theme_stylebox_override("hover", UITheme.style_box(
+			Color(1.0, 0.96, 0.86, 1.0), UITheme.COL_GOLD, 14, 3, 7, 4, 4
+		))
+
+		var vb := VBoxContainer.new()
+		vb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		vb.offset_left = 4; vb.offset_right = -4; vb.offset_top = 6; vb.offset_bottom = -6
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_btn.add_child(vb)
+
+		var img_r := TextureRect.new()
+		img_r.texture = OutfitCatalog.get_cropped_thumbnail(str(item["path"]))
+		img_r.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		img_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		img_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		img_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(img_r)
+
+		var nm := UITheme.make_label(OutfitCatalog.get_item_display_name(item), 11, UITheme.COL_TEXT_DARK, HORIZONTAL_ALIGNMENT_CENTER)
+		nm.add_theme_color_override("font_shadow_color", Color(0,0,0,0))
+		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		nm.clip_text = true
+		nm.custom_minimum_size = Vector2(0, 30)
+		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(nm)
+
+		if GameState.selected_hints_enabled:
+			var mood := OutfitCatalog.evaluate_item_mood(item, _lvl)
+			var dot := ColorRect.new()
+			dot.custom_minimum_size = Vector2(10, 10)
+			dot.size = Vector2(10, 10)
+			dot.position = Vector2(10, 10)
+			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			dot.color = Color(0.24, 0.78, 0.42, 0.95) if mood == "love" else (Color(0.92, 0.72, 0.24, 0.85) if mood == "neutral" else Color(0.86, 0.36, 0.36, 0.85))
+			slot_btn.add_child(dot)
+
+		if is_eq:
+			var ck := TextureRect.new()
+			ck.texture = OutfitCatalog.load_texture_safe("res://assets/ui_v2/check_badge.png")
+			ck.size = Vector2(24, 24)
+			ck.position = Vector2(72, 6)
+			ck.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ck.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ck.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			slot_btn.add_child(ck)
+
+		var it_ref := item
+		slot_btn.pressed.connect(func(): _toggle_equip(it_ref))
+		UITheme.attach_juicy_button(slot_btn)
+		_grid.add_child(slot_btn)
+
+func _is_item_equipped(item: Dictionary) -> bool:
+	var cat: String = item["category"]
+	if cat == "Accessories":
+		var slot_key: String = item["slot"]
+		var cur = _equipped["Accessories"].get(slot_key, null)
+		return cur != null and cur["id"] == item["id"]
+	else:
+		var cur = _equipped.get(cat, null)
+		return cur != null and cur["id"] == item["id"]
+
+func _push_undo() -> void:
+	_undo_stack.append(_equipped.duplicate(true))
+	if _undo_stack.size() > 25:
+		_undo_stack.pop_front()
+
+func _toggle_equip(item: Dictionary) -> void:
+	_push_undo()
+	var cat: String = item["category"]
+	var equipping := true
+	if cat == "Accessories":
+		var slot_key: String = item["slot"]
+		if _is_item_equipped(item):
+			_equipped["Accessories"].erase(slot_key)
+			equipping = false
+		else:
+			_equipped["Accessories"][slot_key] = item
+	else:
+		if _is_item_equipped(item):
+			_equipped[cat] = null
+			equipping = false
+		else:
+			_equipped[cat] = item
+
+	_chibi.apply_outfit(_equipped)
+	_chibi.pop_bounce()
+	_populate_grid()
+	_update_style_meter()
+	_refresh_wearing_chips()
+
+	if equipping:
+		AudioManager.play_sfx("equip", 0.06, 0.72)
+		_trigger_live_reaction(item)
+	else:
+		AudioManager.play_sfx("unequip", 0.05, 0.65)
+		_reaction_lbl.text = GameState.t("Oke, aku lepas %s dulu ya.", "Okay, taking off %s for now.") % OutfitCatalog.get_item_display_name(item)
+
+func _trigger_live_reaction(item: Dictionary) -> void:
+	var mood := OutfitCatalog.evaluate_item_mood(item, _lvl)
+	var nm := OutfitCatalog.get_item_display_name(item)
+	var occ := GameState.get_level_title(GameState.current_level_idx)
+	var th := GameState.get_level_theme(GameState.current_level_idx)
+
+	var p_base := OutfitCatalog.load_texture_safe("res://assets/characters/Alya/Alya default.png")
+	var p_happy := OutfitCatalog.load_texture_safe("res://assets/characters/Alya/alya_happy.png")
+	var p_dis := OutfitCatalog.load_texture_safe("res://assets/characters/Alya/alya_dislike.png")
+
+	if mood == "love":
+		AudioManager.play_sfx("like", 0.03, 0.60)
+		_portrait.texture = p_happy if p_happy != null else p_base
+		_portrait.modulate = Color(1.06, 1.0, 1.02, 1.0)
+		_emote_badge.texture = OutfitCatalog.load_texture_safe("res://assets/ui_v2/heart_pink.png")
+		_emote_badge.visible = true
+		var lines_id := [
+			"Wah, aku suka banget sama %s! Pas banget buat %s!",
+			"Aaa %s ini cantik banget! Makin pede deh buat %s!"
+		]
+		var lines_en := [
+			"Ooh, I LOVE %s! It's so perfect for %s!",
+			"Ahhh %s is gorgeous! I feel so confident for %s!"
+		]
+		var pool := lines_id if GameState.language == "id" else lines_en
+		_reaction_lbl.text = pool[randi() % pool.size()] % [nm, occ]
+		UITheme.add_confetti_burst(self, OutfitCatalog.CHARACTER_CENTER + Vector2(0, -40), 16)
+		var tw := create_tween()
+		tw.tween_property(_portrait, "scale", Vector2(1.06, 1.06), 0.12).set_trans(Tween.TRANS_BACK)
+		tw.tween_property(_portrait, "scale", Vector2.ONE, 0.16)
+	elif mood == "dislike":
+		AudioManager.play_sfx("dislike", 0.05, 0.60)
+		_portrait.texture = p_dis if p_dis != null else p_base
+		_portrait.modulate = Color(0.92, 0.90, 0.98, 1.0)
+		_emote_badge.texture = OutfitCatalog.load_texture_safe("res://assets/ui_v2/sweatdrop.png")
+		_emote_badge.visible = true
+		_reaction_lbl.text = GameState.t(
+			"Hmm... kayaknya %s kurang cocok deh buat tema %s.",
+			"Hmm... I'm not sure %s really fits the %s theme."
+		) % [nm, th]
+		var tw := create_tween()
+		tw.tween_property(_portrait, "position:x", 1072.0, 0.06)
+		tw.tween_property(_portrait, "position:x", 1054.0, 0.06)
+		tw.tween_property(_portrait, "position:x", 1062.0, 0.08)
+	else:
+		AudioManager.play_sfx("neutral", 0.04, 0.45)
+		_portrait.texture = p_base
+		_portrait.modulate = Color.WHITE
+		_emote_badge.texture = OutfitCatalog.load_texture_safe("res://assets/ui_v2/sparkle.png")
+		_emote_badge.visible = true
+		_reaction_lbl.text = GameState.t(
+			"Lumayan juga %s! Yuk coba padukan dengan item lainnya.",
+			"%s looks nice! Let's see how it pairs with other pieces."
+		) % nm
+
+func _update_style_meter() -> void:
+	var eval := OutfitCatalog.score_outfit(_equipped, _lvl, _time_left)
+	var sc: int = int(eval["score"])
+	create_tween().tween_property(_style_bar, "value", float(sc), 0.25).set_trans(Tween.TRANS_SINE)
+	_style_val_lbl.text = "%d%%" % sc
+	var col := Color(0.32, 0.86, 0.50, 1.0) if sc >= 74 else (UITheme.COL_GOLD if sc >= 50 else Color(0.92, 0.50, 0.42, 1.0))
+	_style_bar.add_theme_stylebox_override("fill", UITheme.style_box(col, UITheme.COL_CREAM, 9, 1, 0, 0, 0))
+
+func _refresh_wearing_chips() -> void:
+	for ch in _wearing_bar.get_children():
+		ch.queue_free()
+	var count := 0
+	var max_chips := 5
+	for cat in ["Top", "Bottom", "Outer"]:
+		if _equipped[cat] != null and count < max_chips:
+			_add_chip(_equipped[cat])
+			count += 1
+	for sk in _equipped["Accessories"].keys():
+		if count >= max_chips: break
+		_add_chip(_equipped["Accessories"][sk])
+		count += 1
+
+func _add_chip(it: Dictionary) -> void:
+	var b := Button.new()
+	b.text = "%s ×" % OutfitCatalog.get_item_display_name(it).left(12)
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", 11)
+	b.add_theme_stylebox_override("normal", UITheme.style_box(Color(0.24, 0.13, 0.08, 0.88), UITheme.COL_GOLD, 12, 1, 2, 8, 3))
+	b.add_theme_color_override("font_color", UITheme.COL_CREAM)
+	b.pressed.connect(func(): _toggle_equip(it))
+	_wearing_bar.add_child(b)
+
+func _on_undo() -> void:
+	if _undo_stack.is_empty():
+		return
+	_equipped = _undo_stack.pop_back()
+	AudioManager.play_sfx("unequip", 0.03, 0.5)
+	_refresh_all()
+
+func _on_clear_all() -> void:
+	_push_undo()
+	_equipped = {"Top": null, "Bottom": null, "Outer": null, "Accessories": {}}
+	AudioManager.play_sfx("unequip", 0.03, 0.65)
+	_refresh_all()
+
+func _on_randomize() -> void:
+	_push_undo()
+	for cat in ["Top", "Bottom", "Outer"]:
+		var list := OutfitCatalog.get_items(cat)
+		_equipped[cat] = list[randi() % list.size()] if not list.is_empty() else null
+	_equipped["Accessories"] = {}
+	var accs := OutfitCatalog.get_items("Accessories")
+	var picks := mini(4, accs.size())
+	var shuffled := accs.duplicate()
+	shuffled.shuffle()
+	for i in range(picks):
+		var a: Dictionary = shuffled[i]
+		_equipped["Accessories"][a["slot"]] = a
+	AudioManager.play_sfx("like", 0.06, 0.55)
+	UITheme.add_confetti_burst(self, OutfitCatalog.CHARACTER_CENTER, 20)
+	_refresh_all()
+	_reaction_lbl.text = GameState.t(""Surprise mix! Bagaimana menurutmu?"", ""Surprise mix! What do you think?"")
+
+func _toggle_hint() -> void:
+	_hint_popup.visible = not _hint_popup.visible
+
+func _on_submit() -> void:
+	if _submitted:
+		return
+	_submitted = true
+	_timer_active = false
+	AudioManager.play_sfx("shutter", 0.02, 0.85)
+	var tw := create_tween()
+	tw.tween_property(_flash_rect, "color:a", 0.92, 0.08)
+	tw.tween_property(_flash_rect, "color:a", 0.0, 0.35)
+	await tw.finished
+
+	var result := OutfitCatalog.score_outfit(_equipped, _lvl, _time_left)
+	GameState.record_level_result(GameState.current_level_idx, _equipped, result)
+	SceneTransition.go_to("res://scenes/result_page.tscn", false)
