@@ -17,18 +17,8 @@ func _ready() -> void:
 	AudioManager.play_bgm("menu", 1.1)
 	_build_ui()
 
-func _process(delta: float) -> void:
-	_time += delta
-	if _bg_rect:
-		var s := 1.04 + sin(_time * 0.25) * 0.015
-		_bg_rect.scale = Vector2(s, s)
-		_bg_rect.position = Vector2(sin(_time * 0.19) * -10.0 - 25.0, cos(_time * 0.16) * -6.0 - 15.0)
-	if _sekala:
-		_sekala.position.y = SEKALA_BASE_Y + sin(_time * 1.45) * 4.0
-	if _alya:
-		_alya.position.y = ALYA_BASE_Y + cos(_time * 1.55) * 4.0
-	if _crest:
-		_crest.position.y = CREST_BASE_Y + sin(_time * 1.1) * 4.5
+func _process(_delta: float) -> void:
+	pass
 
 func _build_ui() -> void:
 	_bg_rect = TextureRect.new()

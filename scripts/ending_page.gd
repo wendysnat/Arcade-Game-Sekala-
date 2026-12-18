@@ -1,7 +1,7 @@
 extends Control
 
 func _ready() -> void:
-	AudioManager.play_bgm("menu", 0.9)
+	AudioManager.play_bgm("ending", 0.9)
 	AudioManager.play_sfx("ending", 0.01, 0.85)
 	_build_ui()
 

@@ -12,23 +12,58 @@ const ALYA_DEFAULT_PORTRAIT_RECT := Rect2(500, 310, 510, 680)
 
 const CATEGORIES := ["Top", "Bottom", "Outer", "Accessories"]
 
-# Scale-independent local offsets in Base chibi Alya (1536x2048) canvas coordinates
+# Layer order: Base(1) < Shoes(2) < Bottom(3) < Top(4) < Necklace(5) < Outer(6) < Armband/Glove(7) < Ring/Bag/Earring(8) < Glasses(9) < Ribbon(10) < Hat(11)
 const ACCESSORY_SLOTS := {
-	"shoes":    {"local_pos": Vector2(0, 820),     "local_scale": Vector2(1.0, 1.0),   "z_index": 0, "under_clothes": true},
-	"necklace": {"local_pos": Vector2(-102, -138), "local_scale": Vector2(1.05, 1.05), "z_index": 4, "under_clothes": false},
-	"armband":  {"local_pos": Vector2(205, 112),   "local_scale": Vector2(0.95, 0.95), "z_index": 5, "under_clothes": false},
-	"glove":    {"local_pos": Vector2(150, 260),   "local_scale": Vector2(1.0, 1.0),   "z_index": 5, "under_clothes": false},
-	"ring":     {"local_pos": Vector2(342, 315),   "local_scale": Vector2(0.85, 0.85), "z_index": 6, "under_clothes": false},
-	"earring":  {"local_pos": Vector2(142, -365),  "local_scale": Vector2(0.85, 0.85), "z_index": 6, "under_clothes": false},
-	"bag":      {"local_pos": Vector2(-415, 390),  "local_scale": Vector2(1.20, 1.20), "z_index": 6, "under_clothes": false},
-	"glasses":  {"local_pos": Vector2(-150, -470), "local_scale": Vector2(1.38, 1.38), "z_index": 7, "under_clothes": false},
-	"ribbon":   {"local_pos": Vector2(128, -685),  "local_scale": Vector2(1.25, 1.25), "z_index": 8, "under_clothes": false},
-	"hat":      {"local_pos": Vector2(-145, -830), "local_scale": Vector2(1.55, 1.55), "z_index": 9, "under_clothes": false},
+	"shoes":    {"local_pos": Vector2(-4.7, -14.0), "local_scale": Vector2(0.997, 0.997), "local_rot_deg": 0.0,   "z_index": 2,  "under_clothes": true},
+	"necklace": {"local_pos": Vector2(-124, -142),  "local_scale": Vector2(1.04, 1.04),   "local_rot_deg": -2.0,  "z_index": 5,  "under_clothes": false},
+	"armband":  {"local_pos": Vector2(231, 216),    "local_scale": Vector2(0.72, 0.72),   "local_rot_deg": -26.5, "z_index": 7,  "under_clothes": false},
+	"glove":    {"local_pos": Vector2(235, 250),    "local_scale": Vector2(0.95, 0.95),   "local_rot_deg": -24.0, "z_index": 7,  "under_clothes": false},
+	"ring":     {"local_pos": Vector2(318, 326),    "local_scale": Vector2(0.46, 0.46),   "local_rot_deg": -18.0, "z_index": 8,  "under_clothes": false},
+	"earring":  {"local_pos": Vector2(117, -330),   "local_scale": Vector2(0.82, 0.82),   "local_rot_deg": -4.0,  "z_index": 8,  "under_clothes": false},
+	"bag":      {"local_pos": Vector2(-408, 415),   "local_scale": Vector2(1.22, 1.22),   "local_rot_deg": 10.0,  "z_index": 8,  "under_clothes": false},
+	"glasses":  {"local_pos": Vector2(-158, -498),  "local_scale": Vector2(1.42, 1.42),   "local_rot_deg": -4.3,  "z_index": 9,  "under_clothes": false},
+	"ribbon":   {"local_pos": Vector2(45, -720),    "local_scale": Vector2(1.10, 1.10),   "local_rot_deg": 26.0,  "z_index": 10, "under_clothes": false},
+	"hat":      {"local_pos": Vector2(-175, -805),  "local_scale": Vector2(1.90, 1.90),   "local_rot_deg": -4.3,  "z_index": 11, "under_clothes": false},
 }
 
-# Non-full-canvas clothing items aligned onto Base chibi Alya's torso (center x=662, y=1076)
+# Artist-tuned per-item transforms (from 982a1df + pixel measurements on Base chibi Alya 1536x2048)
 const ITEM_LOCAL_OVERRIDES := {
-	"Top.png": {"local_pos": Vector2(-106, 52), "local_scale": Vector2(0.86, 0.86)},
+	# Garments (full-canvas fits converted relative to BaseCharacter)
+	"Skirt.png":                 {"local_pos": Vector2(4.7, 37.3),   "local_scale": Vector2(0.991, 0.991), "local_rot_deg": 0.0},
+	"Blue skirt.png":            {"local_pos": Vector2(0.0, -4.7),   "local_scale": Vector2(0.947, 0.947), "local_rot_deg": 0.0},
+	"Green skirt.png":           {"local_pos": Vector2(-4.7, -14.0), "local_scale": Vector2(0.957, 0.957), "local_rot_deg": 0.0},
+	"Top.png":                   {"local_pos": Vector2(-112.0, 28.0),"local_scale": Vector2(0.955, 0.950), "local_rot_deg": 0.0},
+	"Kebaya top.png":            {"local_pos": Vector2(-4.7, -9.3),  "local_scale": Vector2(0.938, 0.903), "local_rot_deg": 0.0},
+	"Outer.png":                 {"local_pos": Vector2(-18.7, 4.7),  "local_scale": Vector2(0.999, 0.999), "local_rot_deg": 0.0},
+	# Shoes (drawn ON TOP of BaseCharacter feet, UNDER long skirts)
+	"shoes_white.png":           {"local_pos": Vector2(-4.7, -14.0), "local_scale": Vector2(0.997, 0.997), "local_rot_deg": 0.0},
+	# Hair ribbons
+	"ribbon_bow.png":            {"local_pos": Vector2(18.7, 102.7), "local_scale": Vector2(1.130, 1.130), "local_rot_deg": 0.0},
+	"ribbon_black_rock.png":     {"local_pos": Vector2(58.0, -708),  "local_scale": Vector2(1.08, 1.08),   "local_rot_deg": 28.0},
+	"ribbon_gold_hipdut.png":    {"local_pos": Vector2(54.0, -704),  "local_scale": Vector2(1.05, 1.05),   "local_rot_deg": 24.0},
+	# Hats & Crown (tilted to match Alya's -4.3 deg head angle)
+	"hat_beanie_concert.png":    {"local_pos": Vector2(-186, -786),  "local_scale": Vector2(2.38, 2.02),   "local_rot_deg": -5.0},
+	"hat_beret_maroon.png":      {"local_pos": Vector2(-168, -822),  "local_scale": Vector2(2.10, 1.98),   "local_rot_deg": -10.5},
+	"hat_bucket_hipdut.png":     {"local_pos": Vector2(-180, -792),  "local_scale": Vector2(1.88, 1.82),   "local_rot_deg": -4.3},
+	"hat_melati_crown.png":      {"local_pos": Vector2(-172, -736),  "local_scale": Vector2(1.78, 1.72),   "local_rot_deg": -4.3},
+	# Glasses (aligned to eye midpoint (-158, -498) and -4.3 deg tilt)
+	"glasses_neon_hipdut.png":   {"local_pos": Vector2(-156, -498),  "local_scale": Vector2(1.30, 1.32),   "local_rot_deg": -4.3},
+	"glasses_round_gold.png":    {"local_pos": Vector2(-156, -498),  "local_scale": Vector2(1.48, 1.48),   "local_rot_deg": -4.3},
+	"glasses_star_concert.png":  {"local_pos": Vector2(-156, -500),  "local_scale": Vector2(1.52, 1.50),   "local_rot_deg": -4.3},
+	# Necklaces (snug around neck at x=-126, y=855)
+	"necklace_choker_bold.png":  {"local_pos": Vector2(-126, -182),  "local_scale": Vector2(0.86, 0.86),   "local_rot_deg": -2.0},
+	"necklace_pearl_soft.png":   {"local_pos": Vector2(-124, -142),  "local_scale": Vector2(1.04, 1.04),   "local_rot_deg": -2.0},
+	"necklace_emas_nusantara.png":{"local_pos": Vector2(-122, -108), "local_scale": Vector2(1.12, 1.12),   "local_rot_deg": -2.0},
+	# Earrings (dangling below earlobe at x=+117, bottom_y=649)
+	"earring_pearl_drop.png":    {"local_pos": Vector2(117, -333),   "local_scale": Vector2(0.78, 0.78),   "local_rot_deg": -2.0},
+	"earring_gold_jawa.png":     {"local_pos": Vector2(117, -318),   "local_scale": Vector2(0.84, 0.84),   "local_rot_deg": -2.0},
+	# Armband (wrapped snugly across tilted viewer-right wrist at -26.5 deg)
+	"armband_batik_gold.png":    {"local_pos": Vector2(231, 216),    "local_scale": Vector2(0.72, 0.72),   "local_rot_deg": -26.5},
+	# Ring (worn on viewer-right hand finger)
+	"ring_emerald_gold.png":     {"local_pos": Vector2(318, 326),    "local_scale": Vector2(0.46, 0.46),   "local_rot_deg": -18.0},
+	# Bags (held in viewer-left hand)
+	"bag_rotan_soft.png":        {"local_pos": Vector2(-412, 418),   "local_scale": Vector2(1.25, 1.25),   "local_rot_deg": 10.0},
+	"bag_clutch_magenta.png":    {"local_pos": Vector2(-398, 358),   "local_scale": Vector2(1.06, 1.06),   "local_rot_deg": -12.0},
 }
 
 const KNOWN_MANIFEST := {

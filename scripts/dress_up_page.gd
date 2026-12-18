@@ -20,10 +20,11 @@ var _timer_lbl: Label
 var _timer_pill: PanelContainer
 var _style_bar: ProgressBar
 var _style_val_lbl: Label
-var _grid: GridContainer
+var _grid: Control
 var _page_bar: HBoxContainer
 var _page_lbl: Label
 var _tab_btns: Dictionary = {}
+var _tab_frames: Dictionary = {}
 var _reaction_lbl: Label
 var _portrait: TextureRect
 var _emote_badge: TextureRect
@@ -36,8 +37,32 @@ var _btn_music: Button
 var _portrait_tween: Tween
 var _pulse_time: float = 0.0
 
-const PORTRAIT_POS := Vector2(1070, 480)
-const PORTRAIT_SIZE := Vector2(198, 240)
+const PORTRAIT_POS := Vector2(1088, 536)
+const PORTRAIT_SIZE := Vector2(172, 196)
+
+# Original painted-shelf coordinates from 982a1df:scenes/dress_up_page.tscn
+const OLD_TAB_RECTS := {
+	"Top":         Rect2(773, 130, 72, 79),
+	"Bottom":      Rect2(773, 264, 72, 79),
+	"Outer":       Rect2(773, 387, 72, 79),
+	"Accessories": Rect2(773, 492, 72, 79),
+}
+const OLD_SLOT_RECTS := [
+	Rect2(892, 100, 134, 80),
+	Rect2(1072, 100, 128, 80),
+	Rect2(892, 220, 134, 80),
+	Rect2(1072, 220, 128, 80),
+	Rect2(892, 342, 134, 80),
+	Rect2(1072, 342, 128, 80),
+	Rect2(892, 468, 134, 84),
+	Rect2(1072, 468, 128, 84),
+]
+const OLD_NAV_BG := Color(0.988, 0.941, 0.886, 0.96)
+const OLD_NAV_BORDER := Color(0.541, 0.337, 0.243, 1.0)
+const OLD_NAV_INK := Color(0.361, 0.204, 0.141, 1.0)
+const OLD_SLOT_SELECTED_BG := Color(0.97, 0.84, 0.78, 0.32)
+const OLD_SLOT_SELECTED_BORDER := Color(0.76, 0.44, 0.36, 0.95)
+const OLD_CAT_SELECTED_BORDER := Color(0.85, 0.52, 0.36, 1.0)
 
 func _ready() -> void:
 	_lvl = GameState.get_current_level()
@@ -47,16 +72,8 @@ func _ready() -> void:
 	_refresh_all()
 
 func _process(delta: float) -> void:
-	_pulse_time += delta
-	if _chibi:
-		_chibi.position.y = OutfitCatalog.CHARACTER_CENTER.y + sin(_pulse_time * 1.9) * 2.2
-
-	if _finish_btn and not _finish_btn.is_hovered():
-		if _equipped["Top"] != null and _equipped["Bottom"] != null:
-			var ps := 1.0 + sin(_pulse_time * 4.0) * 0.025
-			_finish_btn.scale = Vector2(ps, ps)
-		elif _finish_btn.scale != Vector2.ONE:
-			_finish_btn.scale = _finish_btn.scale.lerp(Vector2.ONE, minf(1.0, delta * 12.0))
+	if _finish_btn and not _finish_btn.is_hovered() and _finish_btn.scale != Vector2.ONE:
+		_finish_btn.scale = _finish_btn.scale.lerp(Vector2.ONE, minf(1.0, delta * 12.0))
 
 	if _timer_active and not _submitted:
 		_time_left -= delta
@@ -104,8 +121,10 @@ func _build_ui() -> void:
 	_chibi.set_display_scale(OutfitCatalog.CHARACTER_SCALE)
 	add_child(_chibi)
 
+	# Balanced Top HUD: Left (Level pill + wearing chips) | Right (Style meter, Timer, Music, Pause)
 	var lvl_pill := UITheme.make_pill_panel(Color(0.24, 0.13, 0.08, 0.90), UITheme.COL_GOLD)
-	lvl_pill.position = Vector2(22, 16)
+	lvl_pill.position = Vector2(20, 14)
+	lvl_pill.z_index = 15
 	var lvl_lbl := UITheme.make_label(
 		"Lv.%d  %s  •  %s" % [int(_lvl["id"]), GameState.get_level_title(GameState.current_level_idx), GameState.get_level_theme(GameState.current_level_idx)],
 		15, UITheme.COL_GOLD_BRIGHT
@@ -113,81 +132,92 @@ func _build_ui() -> void:
 	lvl_pill.add_child(lvl_lbl)
 	add_child(lvl_pill)
 
+	var right_hud := HBoxContainer.new()
+	right_hud.position = Vector2(698, 14)
+	right_hud.size = Vector2(562, 42)
+	right_hud.alignment = BoxContainer.ALIGNMENT_END
+	right_hud.z_index = 15
+	right_hud.add_theme_constant_override("separation", 8)
+	add_child(right_hud)
+
 	var meter_pill := UITheme.make_pill_panel(Color(0.24, 0.13, 0.08, 0.88), UITheme.COL_GOLD)
-	meter_pill.position = Vector2(610, 14)
-	meter_pill.custom_minimum_size = Vector2(290, 42)
 	var mh := HBoxContainer.new()
 	mh.add_theme_constant_override("separation", 8)
 	mh.add_child(UITheme.make_label(GameState.t("Gaya", "Style"), 14, UITheme.COL_CREAM))
 	_style_bar = ProgressBar.new()
 	_style_bar.min_value = 0; _style_bar.max_value = 100; _style_bar.value = 0
 	_style_bar.show_percentage = false
-	_style_bar.custom_minimum_size = Vector2(150, 18)
+	_style_bar.custom_minimum_size = Vector2(140, 16)
 	_style_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_style_bar.add_theme_stylebox_override("background", UITheme.style_box(Color(0.14, 0.08, 0.05, 0.95), UITheme.COL_WOOD_MID, 9, 1, 0, 0, 0))
 	_style_bar.add_theme_stylebox_override("fill", UITheme.style_box(UITheme.COL_GOLD, UITheme.COL_GOLD_BRIGHT, 9, 1, 0, 0, 0))
 	mh.add_child(_style_bar)
 	_style_val_lbl = UITheme.make_label("0%", 14, UITheme.COL_GOLD_BRIGHT)
-	_style_val_lbl.custom_minimum_size = Vector2(44, 0)
+	_style_val_lbl.custom_minimum_size = Vector2(40, 0)
 	mh.add_child(_style_val_lbl)
 	meter_pill.add_child(mh)
-	add_child(meter_pill)
+	right_hud.add_child(meter_pill)
 
 	_timer_pill = UITheme.make_pill_panel(Color(0.26, 0.14, 0.09, 0.92), UITheme.COL_GOLD)
-	_timer_pill.position = Vector2(990, 14)
 	var th := HBoxContainer.new()
 	th.add_theme_constant_override("separation", 6)
 	var ck := TextureRect.new()
 	ck.texture = OutfitCatalog.load_texture_safe("res://assets/ui_v2/clock_icon.png")
-	ck.custom_minimum_size = Vector2(24, 24); ck.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ck.custom_minimum_size = Vector2(20, 20); ck.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ck.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	th.add_child(ck)
-	_timer_lbl = UITheme.make_label("05:00", 19, UITheme.COL_CREAM)
+	_timer_lbl = UITheme.make_label("05:00", 17, UITheme.COL_CREAM)
 	th.add_child(_timer_lbl)
 	_timer_pill.add_child(th)
-	add_child(_timer_pill)
+	right_hud.add_child(_timer_pill)
 
 	_btn_music = UITheme.make_icon_button("res://assets/ui_v2/music_off.png" if GameState.music_muted else "res://assets/ui_v2/music_on.png", 40)
-	_btn_music.position = Vector2(1136, 15)
 	_btn_music.pressed.connect(func():
 		AudioManager.toggle_music_mute()
 		_sync_music_icon()
 	)
-	add_child(_btn_music)
+	right_hud.add_child(_btn_music)
 
-	var btn_pause := UITheme.make_wood_button("II", 15, Vector2(44, 40))
-	btn_pause.position = Vector2(1188, 15)
+	var btn_pause := UITheme.make_wood_button("II", 15, Vector2(42, 40))
 	btn_pause.pressed.connect(func(): _pause.toggle())
-	add_child(btn_pause)
+	right_hud.add_child(btn_pause)
 
-	# Right-Side Wooden Wardrobe Shelf (exact fit for 4x2 grid of 102x166 slots + pagination)
-	var shelf := UITheme.make_wood_panel(0.92, 22)
-	shelf.position = Vector2(644, 72)
-	shelf.size = Vector2(612, 444)
-	add_child(shelf)
-
-	var sh_hbox := HBoxContainer.new()
-	sh_hbox.add_theme_constant_override("separation", 12)
-	shelf.add_child(sh_hbox)
-
-	var tabs_col := VBoxContainer.new()
-	tabs_col.custom_minimum_size = Vector2(106, 0)
-	tabs_col.add_theme_constant_override("separation", 10)
-	sh_hbox.add_child(tabs_col)
+	# Original open wardrobe UI aligned directly onto the painted wooden shelves of Background dress up.png
+	var wardrobe_ui := Control.new()
+	wardrobe_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
+	wardrobe_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wardrobe_ui.z_index = 10
+	add_child(wardrobe_ui)
 
 	for cat in OutfitCatalog.CATEGORIES:
-		var tb := Button.new()
-		tb.custom_minimum_size = Vector2(104, 90)
-		tb.focus_mode = Control.FOCUS_NONE
+		var rect: Rect2 = OLD_TAB_RECTS[cat]
+		var frame := Panel.new()
+		frame.position = rect.position - Vector2(5, 5)
+		frame.size = rect.size + Vector2(10, 10)
+		frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		frame.add_theme_stylebox_override("panel", UITheme.style_box(Color(1.0, 0.96, 0.90, 0.35), OLD_CAT_SELECTED_BORDER, 10, 3, 0, 0, 0))
+		frame.visible = false
+		wardrobe_ui.add_child(frame)
+		_tab_frames[cat] = frame
+
+		var tb := TextureButton.new()
+		tb.position = rect.position
+		tb.size = rect.size
+		tb.ignore_texture_size = true
+		tb.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		tb.tooltip_text = cat
 		tb.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		var ic := OutfitCatalog.load_texture_safe("res://assets/ui/%s.png" % cat)
 		if ic != null:
-			tb.icon = ic
-			tb.expand_icon = true
-			tb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			tb.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-		tb.text = cat
-		tb.add_theme_font_size_override("font_size", 12)
+			tb.texture_normal = ic
+		tb.pivot_offset = rect.size * 0.5
+		tb.mouse_entered.connect(func():
+			AudioManager.play_sfx("hover", 0.05, 0.45)
+			create_tween().tween_property(tb, "scale", Vector2(1.08, 1.08), 0.10).set_trans(Tween.TRANS_BACK)
+		)
+		tb.mouse_exited.connect(func():
+			create_tween().tween_property(tb, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_SINE)
+		)
 		tb.pressed.connect(func():
 			AudioManager.play_sfx("tab", 0.05, 0.7)
 			_current_cat = cat
@@ -195,84 +225,82 @@ func _build_ui() -> void:
 			_refresh_tabs()
 			_populate_grid()
 		)
-		UITheme.attach_juicy_button(tb)
 		_tab_btns[cat] = tb
-		tabs_col.add_child(tb)
+		wardrobe_ui.add_child(tb)
 
-	var grid_col := VBoxContainer.new()
-	grid_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	grid_col.add_theme_constant_override("separation", 8)
-	sh_hbox.add_child(grid_col)
-
-	_grid = GridContainer.new()
-	_grid.columns = 4
-	_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_grid.add_theme_constant_override("h_separation", 8)
-	_grid.add_theme_constant_override("v_separation", 8)
-	grid_col.add_child(_grid)
+	_grid = Control.new()
+	_grid.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_grid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wardrobe_ui.add_child(_grid)
 
 	_page_bar = HBoxContainer.new()
+	_page_bar.position = Vector2(920, 557)
+	_page_bar.size = Vector2(156, 28)
 	_page_bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	_page_bar.add_theme_constant_override("separation", 14)
-	var b_prev := UITheme.make_wood_button("◀", 14, Vector2(46, 32))
+	_page_bar.add_theme_constant_override("separation", 8)
+	var b_prev := Button.new()
+	b_prev.text = "<"
+	b_prev.custom_minimum_size = Vector2(36, 26)
+	b_prev.focus_mode = Control.FOCUS_NONE
+	b_prev.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b_prev.add_theme_font_size_override("font_size", 14)
+	b_prev.add_theme_color_override("font_color", OLD_NAV_INK)
+	b_prev.add_theme_stylebox_override("normal", UITheme.style_box(OLD_NAV_BG, OLD_NAV_BORDER, 6, 2, 0, 4, 2))
+	b_prev.add_theme_stylebox_override("hover", UITheme.style_box(Color(0.965, 0.851, 0.784, 1.0), OLD_NAV_INK, 6, 2, 0, 4, 2))
+	b_prev.add_theme_stylebox_override("pressed", UITheme.style_box(Color(0.894, 0.733, 0.655, 1.0), OLD_NAV_INK, 6, 2, 0, 4, 2))
 	b_prev.pressed.connect(func():
-		if _page_idx > 0:
-			_page_idx -= 1; _populate_grid()
-	)
-	_page_lbl = UITheme.make_label("1 / 1", 15, UITheme.COL_GOLD_BRIGHT, HORIZONTAL_ALIGNMENT_CENTER)
-	var b_next := UITheme.make_wood_button("▶", 14, Vector2(46, 32))
-	b_next.pressed.connect(func():
+		AudioManager.play_sfx("click", 0.04, 0.55)
 		var total_pages := maxi(1, int(ceil(float(OutfitCatalog.get_items(_current_cat).size()) / float(ITEMS_PER_PAGE))))
-		if _page_idx + 1 < total_pages:
-			_page_idx += 1; _populate_grid()
+		if total_pages > 1:
+			_page_idx = (_page_idx - 1 + total_pages) % total_pages
+			_populate_grid()
+	)
+	_page_lbl = Label.new()
+	_page_lbl.text = "1 / 1"
+	_page_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_page_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_page_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_page_lbl.add_theme_font_size_override("font_size", 14)
+	_page_lbl.add_theme_color_override("font_color", OLD_NAV_INK)
+	var b_next := Button.new()
+	b_next.text = ">"
+	b_next.custom_minimum_size = Vector2(36, 26)
+	b_next.focus_mode = Control.FOCUS_NONE
+	b_next.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b_next.add_theme_font_size_override("font_size", 14)
+	b_next.add_theme_color_override("font_color", OLD_NAV_INK)
+	b_next.add_theme_stylebox_override("normal", UITheme.style_box(OLD_NAV_BG, OLD_NAV_BORDER, 6, 2, 0, 4, 2))
+	b_next.add_theme_stylebox_override("hover", UITheme.style_box(Color(0.965, 0.851, 0.784, 1.0), OLD_NAV_INK, 6, 2, 0, 4, 2))
+	b_next.add_theme_stylebox_override("pressed", UITheme.style_box(Color(0.894, 0.733, 0.655, 1.0), OLD_NAV_INK, 6, 2, 0, 4, 2))
+	b_next.pressed.connect(func():
+		AudioManager.play_sfx("click", 0.04, 0.55)
+		var total_pages := maxi(1, int(ceil(float(OutfitCatalog.get_items(_current_cat).size()) / float(ITEMS_PER_PAGE))))
+		if total_pages > 1:
+			_page_idx = (_page_idx + 1) % total_pages
+			_populate_grid()
 	)
 	_page_bar.add_child(b_prev); _page_bar.add_child(_page_lbl); _page_bar.add_child(b_next)
-	grid_col.add_child(_page_bar)
+	wardrobe_ui.add_child(_page_bar)
 
-	var util := GridContainer.new()
-	util.columns = 2
-	util.position = Vector2(24, 488)
-	util.z_index = 15
-	util.add_theme_constant_override("h_separation", 8)
-	util.add_theme_constant_override("v_separation", 8)
-	add_child(util)
-
-	var b_undo := UITheme.make_wood_button(GameState.t("↩ Undo", "↩ Undo"), 13, Vector2(92, 36))
-	b_undo.pressed.connect(_on_undo)
-	var b_rand := UITheme.make_wood_button(GameState.t("🎲 Acak", "🎲 Random"), 13, Vector2(92, 36))
-	b_rand.pressed.connect(_on_randomize)
-	var b_clr := UITheme.make_wood_button(GameState.t("✕ Lepas", "✕ Clear"), 13, Vector2(92, 36))
-	b_clr.pressed.connect(_on_clear_all)
-	var b_hint := UITheme.make_wood_button(GameState.t("💡 Tips", "💡 Hint"), 13, Vector2(92, 36))
-	b_hint.pressed.connect(_toggle_hint)
-	util.add_child(b_undo); util.add_child(b_rand); util.add_child(b_clr); util.add_child(b_hint)
-
-	# Placed cleanly at top-left under the Level pill so chips never overlap Alya's dress or shoes
+	# Wearing chips neatly underneath the Level pill on the top-left
 	_wearing_bar = HBoxContainer.new()
-	_wearing_bar.position = Vector2(22, 64)
+	_wearing_bar.position = Vector2(20, 62)
 	_wearing_bar.z_index = 15
 	_wearing_bar.add_theme_constant_override("separation", 6)
 	add_child(_wearing_bar)
 
-	# Positioned cleanly LEFT of Alya's portrait (x=738..1028) & BELOW wardrobe (y=522..568)
-	_finish_btn = UITheme.make_gold_button(GameState.t("★ SELESAI & NILAI", "★ FINISH & SCORE"), 18, Vector2(290, 46))
-	_finish_btn.position = Vector2(738, 522)
-	_finish_btn.z_index = 15
-	_finish_btn.pressed.connect(_on_submit)
-	add_child(_finish_btn)
-
-	# Bottom Dialogue Reaction Box (width keeps text cleanly left of portrait!)
-	var rbox := UITheme.make_wood_panel(0.92, 20)
-	rbox.position = Vector2(26, 578)
-	rbox.size = Vector2(1036, 122)
+	# Bottom Reaction Textbox (shortened vertically so Undo/Acak/Lepas/Tips sit neatly underneath!)
+	var rbox := UITheme.make_wood_panel(0.92, 18)
+	rbox.position = Vector2(20, 582)
+	rbox.size = Vector2(1044, 82)
 	rbox.z_index = 15
 	add_child(rbox)
 
 	var rvb := VBoxContainer.new()
-	rvb.add_theme_constant_override("separation", 4)
+	rvb.add_theme_constant_override("separation", 2)
 	rbox.add_child(rvb)
 
-	var a_name := UITheme.make_label("Alya", 18, UITheme.COL_GOLD_BRIGHT)
+	var a_name := UITheme.make_label("Alya", 16, UITheme.COL_GOLD_BRIGHT)
 	rvb.add_child(a_name)
 
 	_reaction_lbl = UITheme.make_label(
@@ -280,11 +308,36 @@ func _build_ui() -> void:
 			"Pilih pakaian dari lemari di kanan! Aku butuh gaya: %s.",
 			"Pick clothes from the wardrobe on the right! I'm going for: %s."
 		) % GameState.get_level_theme(GameState.current_level_idx),
-		19, UITheme.COL_CREAM
+		17, UITheme.COL_CREAM
 	)
 	_reaction_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_reaction_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rvb.add_child(_reaction_lbl)
+
+	# Utility buttons in one neat horizontal row directly UNDER the textbox
+	var util := HBoxContainer.new()
+	util.position = Vector2(20, 672)
+	util.size = Vector2(1044, 34)
+	util.z_index = 15
+	util.add_theme_constant_override("separation", 10)
+	add_child(util)
+
+	var b_undo := UITheme.make_wood_button(GameState.t("↩ Undo", "↩ Undo"), 13, Vector2(110, 34))
+	b_undo.pressed.connect(_on_undo)
+	var b_rand := UITheme.make_wood_button(GameState.t("🎲 Acak", "🎲 Random"), 13, Vector2(116, 34))
+	b_rand.pressed.connect(_on_randomize)
+	var b_clr := UITheme.make_wood_button(GameState.t("✕ Lepas", "✕ Clear"), 13, Vector2(112, 34))
+	b_clr.pressed.connect(_on_clear_all)
+	var b_hint := UITheme.make_wood_button(GameState.t("💡 Tips", "💡 Hint"), 13, Vector2(106, 34))
+	b_hint.pressed.connect(_toggle_hint)
+	util.add_child(b_undo); util.add_child(b_rand); util.add_child(b_clr); util.add_child(b_hint)
+
+	# Finish & Score aligned on the bottom-right next to the utility row, cleanly left of Alya's portrait
+	_finish_btn = UITheme.make_gold_button(GameState.t("★ SELESAI & NILAI", "★ FINISH & SCORE"), 16, Vector2(250, 42))
+	_finish_btn.position = Vector2(510, 530)
+	_finish_btn.z_index = 15
+	_finish_btn.pressed.connect(_on_submit)
+	add_child(_finish_btn)
 
 	_portrait = TextureRect.new()
 	_portrait.position = PORTRAIT_POS
@@ -297,9 +350,10 @@ func _build_ui() -> void:
 	_portrait.texture = OutfitCatalog.get_alya_portrait("default")
 	add_child(_portrait)
 
+	# Expression icon tucked right next to Alya's hair/head with clear gap from pagination bar
 	_emote_badge = TextureRect.new()
-	_emote_badge.position = Vector2(1048, 524)
-	_emote_badge.size = Vector2(40, 40)
+	_emote_badge.position = Vector2(1096, 558)
+	_emote_badge.size = Vector2(30, 30)
 	_emote_badge.z_index = 17
 	_emote_badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_emote_badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -345,18 +399,11 @@ func _refresh_all() -> void:
 
 func _refresh_tabs() -> void:
 	for cat in OutfitCatalog.CATEGORIES:
-		var tb: Button = _tab_btns[cat]
+		var tb: TextureButton = _tab_btns[cat]
 		var active: bool = (cat == _current_cat)
-		tb.add_theme_stylebox_override("normal", UITheme.style_box(
-			UITheme.COL_GOLD if active else Color(0.95, 0.88, 0.76, 0.92),
-			UITheme.COL_TEXT_DARK if active else UITheme.COL_WOOD_MID,
-			14, 3 if active else 2, 4, 6, 6
-		))
-		tb.add_theme_stylebox_override("hover", UITheme.style_box(
-			UITheme.COL_GOLD_BRIGHT if active else Color(0.99, 0.94, 0.84, 1.0),
-			UITheme.COL_TEXT_DARK, 14, 3, 6, 6, 6
-		))
-		tb.add_theme_color_override("font_color", UITheme.COL_TEXT_DARK)
+		tb.modulate = Color(1.0, 1.0, 1.0, 1.0) if active else Color(0.86, 0.80, 0.76, 0.85)
+		if _tab_frames.has(cat):
+			_tab_frames[cat].visible = active
 
 func _populate_grid() -> void:
 	for ch in _grid.get_children():
@@ -369,72 +416,61 @@ func _populate_grid() -> void:
 	_page_lbl.text = "%d / %d" % [_page_idx + 1, total_pages]
 
 	var start := _page_idx * ITEMS_PER_PAGE
-	var end := mini(all_items.size(), start + ITEMS_PER_PAGE)
-
-	for i in range(start, end):
-		var item: Dictionary = all_items[i]
+	for slot_i in range(OLD_SLOT_RECTS.size()):
+		var item_i := start + slot_i
+		if item_i >= all_items.size():
+			break
+		var rect: Rect2 = OLD_SLOT_RECTS[slot_i]
+		var item: Dictionary = all_items[item_i]
 		var is_eq := _is_item_equipped(item)
-		var slot_btn := Button.new()
-		slot_btn.custom_minimum_size = Vector2(102, 166)
-		slot_btn.focus_mode = Control.FOCUS_NONE
-		slot_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		slot_btn.tooltip_text = OutfitCatalog.get_item_display_name(item)
-		slot_btn.add_theme_stylebox_override("normal", UITheme.style_box(
-			Color(1.0, 0.93, 0.72, 0.98) if is_eq else Color(0.97, 0.91, 0.81, 0.92),
-			UITheme.COL_GOLD_BRIGHT if is_eq else UITheme.COL_WOOD_MID,
-			14, 4 if is_eq else 2, 4, 4, 4
-		))
-		slot_btn.add_theme_stylebox_override("hover", UITheme.style_box(
-			Color(1.0, 0.96, 0.86, 1.0), UITheme.COL_GOLD, 14, 3, 7, 4, 4
-		))
 
-		var vb := VBoxContainer.new()
-		vb.set_anchors_preset(Control.PRESET_FULL_RECT)
-		vb.offset_left = 4; vb.offset_right = -4; vb.offset_top = 6; vb.offset_bottom = -6
-		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		slot_btn.add_child(vb)
+		if is_eq:
+			var frame := Panel.new()
+			frame.position = rect.position - Vector2(6, 6)
+			frame.size = rect.size + Vector2(12, 12)
+			frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			frame.add_theme_stylebox_override("panel", UITheme.style_box(OLD_SLOT_SELECTED_BG, OLD_SLOT_SELECTED_BORDER, 8, 3, 0, 0, 0))
+			_grid.add_child(frame)
 
-		var img_r := TextureRect.new()
-		img_r.texture = OutfitCatalog.get_cropped_thumbnail(str(item["path"]))
-		img_r.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		img_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		img_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		img_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_child(img_r)
-
-		var nm := UITheme.make_label(OutfitCatalog.get_item_display_name(item), 10, UITheme.COL_TEXT_DARK, HORIZONTAL_ALIGNMENT_CENTER)
-		nm.add_theme_color_override("font_shadow_color", Color(0,0,0,0))
-		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		nm.clip_text = true
-		nm.custom_minimum_size = Vector2(0, 32)
-		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vb.add_child(nm)
+		var btn := TextureButton.new()
+		btn.position = rect.position
+		btn.size = rect.size
+		btn.ignore_texture_size = true
+		btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
+		btn.texture_normal = OutfitCatalog.get_cropped_thumbnail(str(item["path"]))
+		btn.tooltip_text = OutfitCatalog.get_item_display_name(item)
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		btn.pivot_offset = rect.size * 0.5
+		btn.mouse_entered.connect(func():
+			AudioManager.play_sfx("hover", 0.05, 0.35)
+			create_tween().tween_property(btn, "scale", Vector2(1.08, 1.08), 0.10).set_trans(Tween.TRANS_BACK)
+		)
+		btn.mouse_exited.connect(func():
+			create_tween().tween_property(btn, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_SINE)
+		)
+		var it_ref := item
+		btn.pressed.connect(func(): _toggle_equip(it_ref))
+		_grid.add_child(btn)
 
 		if GameState.selected_hints_enabled:
 			var mood := OutfitCatalog.evaluate_item_mood(item, _lvl)
 			var dot := ColorRect.new()
-			dot.custom_minimum_size = Vector2(10, 10)
-			dot.size = Vector2(10, 10)
-			dot.position = Vector2(10, 10)
+			dot.size = Vector2(9, 9)
+			dot.position = rect.position + Vector2(2, 2)
 			dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			dot.color = Color(0.24, 0.78, 0.42, 0.95) if mood == "love" else (Color(0.92, 0.72, 0.24, 0.85) if mood == "neutral" else Color(0.86, 0.36, 0.36, 0.85))
-			slot_btn.add_child(dot)
+			_grid.add_child(dot)
 
 		if is_eq:
 			var ck := TextureRect.new()
 			ck.texture = OutfitCatalog.load_texture_safe("res://assets/ui_v2/check_badge.png")
-			ck.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-			ck.offset_left = -26; ck.offset_top = 4
-			ck.offset_right = -4; ck.offset_bottom = 26
 			ck.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			ck.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ck.custom_minimum_size = Vector2(22, 22)
+			ck.size = Vector2(22, 22)
+			ck.position = rect.position + Vector2(rect.size.x - 20, 2)
 			ck.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			slot_btn.add_child(ck)
-
-		var it_ref := item
-		slot_btn.pressed.connect(func(): _toggle_equip(it_ref))
-		UITheme.attach_juicy_button(slot_btn)
-		_grid.add_child(slot_btn)
+			_grid.add_child(ck)
 
 func _is_item_equipped(item: Dictionary) -> bool:
 	var cat: String = item["category"]
@@ -511,8 +547,8 @@ func _trigger_live_reaction(item: Dictionary) -> void:
 		_reaction_lbl.text = pool[randi() % pool.size()] % [nm, occ]
 		UITheme.add_confetti_burst(self, OutfitCatalog.CHARACTER_CENTER + Vector2(0, -40), 14)
 		_portrait_tween = create_tween()
-		_portrait_tween.tween_property(_portrait, "scale", Vector2(1.05, 1.05), 0.12).set_trans(Tween.TRANS_BACK)
-		_portrait_tween.tween_property(_portrait, "scale", Vector2.ONE, 0.16)
+		_portrait_tween.tween_property(_portrait, "scale", Vector2(1.03, 1.03), 0.10).set_trans(Tween.TRANS_SINE)
+		_portrait_tween.tween_property(_portrait, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_SINE)
 	elif mood == "dislike":
 		AudioManager.play_sfx("dislike", 0.05, 0.60)
 		_portrait.texture = OutfitCatalog.get_alya_portrait("dislike")
@@ -524,9 +560,8 @@ func _trigger_live_reaction(item: Dictionary) -> void:
 			"Hmm... I'm not sure %s really fits the %s theme."
 		) % [nm, th]
 		_portrait_tween = create_tween()
-		_portrait_tween.tween_property(_portrait, "position:x", PORTRAIT_POS.x + 10.0, 0.06)
-		_portrait_tween.tween_property(_portrait, "position:x", PORTRAIT_POS.x - 8.0, 0.06)
-		_portrait_tween.tween_property(_portrait, "position:x", PORTRAIT_POS.x, 0.08)
+		_portrait_tween.tween_property(_portrait, "position:y", PORTRAIT_POS.y + 4.0, 0.08).set_trans(Tween.TRANS_SINE)
+		_portrait_tween.tween_property(_portrait, "position:y", PORTRAIT_POS.y, 0.12).set_trans(Tween.TRANS_SINE)
 	else:
 		AudioManager.play_sfx("neutral", 0.04, 0.45)
 		_portrait.texture = OutfitCatalog.get_alya_portrait("default")

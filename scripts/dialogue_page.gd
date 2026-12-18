@@ -249,14 +249,6 @@ func _build_ui() -> void:
 		AudioManager.play_sfx("shutter", 0.02, 0.7)
 
 func _process(delta: float) -> void:
-	_time += delta
-	_sekala.position.y = SEKALA_BASE_Y + sin(_time * 1.6) * 3.5
-	_alya_default.position.y = ALYA_BASE_Y + cos(_time * 1.5) * 3.5
-	if _alya_chibi_outro.visible:
-		_alya_chibi_outro.position.y = ALYA_OUTRO_BASE_Y + cos(_time * 1.8) * 4.5
-	if _emote.visible:
-		_emote.position.y = _emote_base_y + sin(_time * 4.5) * 4.0
-
 	if _typing:
 		_type_timer += delta
 		if _type_timer >= 0.022:
@@ -318,7 +310,7 @@ func _show_line(idx: int) -> void:
 	if em != "":
 		var em_path := "res://assets/ui_v2/%s.png" % ("heart_pink" if em == "heart" else ("note_icon" if em == "note" else "sparkle"))
 		_emote.texture = OutfitCatalog.load_texture_safe(em_path)
-		var em_pos := Vector2(360, 152) if sp == "Sekala" else (Vector2(822, 168) if is_outro else Vector2(860, 185))
+		var em_pos := Vector2(315, 165) if sp == "Sekala" else (Vector2(860, 195) if is_outro else Vector2(915, 200))
 		_emote.position = em_pos
 		_emote_base_y = em_pos.y
 		_emote.visible = (_emote.texture != null)

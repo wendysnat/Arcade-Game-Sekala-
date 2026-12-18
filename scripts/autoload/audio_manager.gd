@@ -1,10 +1,11 @@
 extends Node
 
 const BGM_PATHS := {
-	"menu": "res://assets/audio/bgm_menu.wav",
-	"hangout": "res://assets/audio/bgm_hangout.wav",
-	"concert": "res://assets/audio/bgm_concert.wav",
-	"hipdut": "res://assets/audio/bgm_hipdut.wav"
+	"menu": "res://assets/audio/bgm_menu.mp3",
+	"hangout": "res://assets/audio/bgm_hangout.mp3",
+	"concert": "res://assets/audio/bgm_concert.mp3",
+	"hipdut": "res://assets/audio/bgm_hipdut.mp3",
+	"ending": "res://assets/audio/bgm_ending.mp3"
 }
 
 const SFX_PATHS := {
@@ -103,7 +104,11 @@ func play_bgm(track_key: String, fade_time: float = 0.9) -> void:
 	var stream: AudioStream = _bgm_cache.get(track_key, null)
 	if stream == null:
 		stream = load(path)
-		if stream is AudioStreamWAV:
+		if stream is AudioStreamMP3:
+			(stream as AudioStreamMP3).loop = true
+		elif stream is AudioStreamOggVorbis:
+			(stream as AudioStreamOggVorbis).loop = true
+		elif stream is AudioStreamWAV:
 			var wav := stream as AudioStreamWAV
 			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
 			var bytes_per_sample := 2
