@@ -63,8 +63,9 @@ func _build_ui() -> void:
 	pvb.add_child(photo_bg)
 
 	var chibi := ChibiPreview.new()
-	chibi.position = Vector2(162, 200)
-	chibi.scale = Vector2(0.185, 0.185)
+	var c_scale := 0.168
+	chibi.set_display_scale(Vector2(c_scale, c_scale))
+	chibi.position = Vector2(164.0 + OutfitCatalog.CHIBI_VISUAL_OFFSET.x * c_scale, 214.0)
 	photo_bg.add_child(chibi)
 	chibi.apply_outfit(GameState.level_outfits[GameState.current_level_idx])
 
@@ -78,7 +79,7 @@ func _build_ui() -> void:
 	var card := UITheme.make_wood_panel(0.94, 24)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hbox.add_child(card)
-	UITheme.add_batik_corners(card, 10.0, 36.0)
+	UITheme.add_batik_corners(card, 8.0, 32.0)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 12)

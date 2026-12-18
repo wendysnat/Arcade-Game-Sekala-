@@ -4,8 +4,14 @@ var _bg_rect: TextureRect
 var _sekala: TextureRect
 var _alya: TextureRect
 var _crest: Control
+var _btn_music: Button
+var _btn_sfx: Button
 var _time: float = 0.0
 var _modal_layer: Control
+
+const SEKALA_BASE_Y := 178.0
+const ALYA_BASE_Y := 218.0
+const CREST_BASE_Y := 56.0
 
 func _ready() -> void:
 	AudioManager.play_bgm("menu", 1.1)
@@ -18,11 +24,11 @@ func _process(delta: float) -> void:
 		_bg_rect.scale = Vector2(s, s)
 		_bg_rect.position = Vector2(sin(_time * 0.19) * -10.0 - 25.0, cos(_time * 0.16) * -6.0 - 15.0)
 	if _sekala:
-		_sekala.position.y = 148.0 + sin(_time * 1.45) * 4.5
+		_sekala.position.y = SEKALA_BASE_Y + sin(_time * 1.45) * 4.0
 	if _alya:
-		_alya.position.y = 158.0 + cos(_time * 1.55) * 4.5
+		_alya.position.y = ALYA_BASE_Y + cos(_time * 1.55) * 4.0
 	if _crest:
-		_crest.position.y = 50.0 + sin(_time * 1.1) * 5.0
+		_crest.position.y = CREST_BASE_Y + sin(_time * 1.1) * 4.5
 
 func _build_ui() -> void:
 	_bg_rect = TextureRect.new()
@@ -43,20 +49,20 @@ func _build_ui() -> void:
 	UITheme.add_ambient_petals(self, false)
 
 	_sekala = TextureRect.new()
-	_sekala.texture = OutfitCatalog.load_texture_safe("res://assets/characters/Sekala/Sekala default.png")
+	_sekala.texture = OutfitCatalog.get_cropped_character("res://assets/characters/Sekala/Sekala default.png")
 	_sekala.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_sekala.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_sekala.size = Vector2(360, 560)
-	_sekala.position = Vector2(30, 148)
+	_sekala.size = Vector2(280, 490)
+	_sekala.position = Vector2(78, SEKALA_BASE_Y)
 	_sekala.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_sekala)
 
 	_alya = TextureRect.new()
-	_alya.texture = OutfitCatalog.load_texture_safe("res://assets/characters/Alya/Alya default.png")
+	_alya.texture = OutfitCatalog.get_cropped_character("res://assets/characters/Alya/Alya default.png")
 	_alya.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_alya.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_alya.size = Vector2(350, 550)
-	_alya.position = Vector2(890, 158)
+	_alya.size = Vector2(260, 450)
+	_alya.position = Vector2(936, ALYA_BASE_Y)
 	_alya.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_alya)
 
@@ -74,24 +80,22 @@ func _build_ui() -> void:
 	)
 	top_bar.add_child(btn_lang)
 
-	var btn_music := UITheme.make_icon_button("res://assets/ui_v2/music_off.png" if GameState.music_muted else "res://assets/ui_v2/music_on.png", 44)
-	btn_music.pressed.connect(func():
+	_btn_music = UITheme.make_icon_button("res://assets/ui_v2/music_off.png" if GameState.music_muted else "res://assets/ui_v2/music_on.png", 44)
+	_btn_music.pressed.connect(func():
 		AudioManager.toggle_music_mute()
-		var ic := OutfitCatalog.load_texture_safe("res://assets/ui_v2/music_off.png" if GameState.music_muted else "res://assets/ui_v2/music_on.png")
-		if ic: btn_music.icon = ic
+		_sync_audio_icons()
 	)
-	top_bar.add_child(btn_music)
+	top_bar.add_child(_btn_music)
 
-	var btn_sfx := UITheme.make_icon_button("res://assets/ui_v2/sound_off.png" if GameState.sfx_muted else "res://assets/ui_v2/sound_on.png", 44)
-	btn_sfx.pressed.connect(func():
+	_btn_sfx = UITheme.make_icon_button("res://assets/ui_v2/sound_off.png" if GameState.sfx_muted else "res://assets/ui_v2/sound_on.png", 44)
+	_btn_sfx.pressed.connect(func():
 		AudioManager.toggle_sfx_mute()
-		var ic := OutfitCatalog.load_texture_safe("res://assets/ui_v2/sound_off.png" if GameState.sfx_muted else "res://assets/ui_v2/sound_on.png")
-		if ic: btn_sfx.icon = ic
+		_sync_audio_icons()
 	)
-	top_bar.add_child(btn_sfx)
+	top_bar.add_child(_btn_sfx)
 
 	_crest = Control.new()
-	_crest.position = Vector2(360, 50)
+	_crest.position = Vector2(360, CREST_BASE_Y)
 	_crest.size = Vector2(560, 240)
 	add_child(_crest)
 
@@ -101,8 +105,8 @@ func _build_ui() -> void:
 		logo.texture = bonus_crest
 		logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		logo.size = Vector2(168, 168)
-		logo.position = Vector2(196, -34)
+		logo.size = Vector2(142, 142)
+		logo.position = Vector2(209, -40)
 		var sh := load("res://shaders/shimmer_gold.gdshader") as Shader
 		if sh:
 			var m := ShaderMaterial.new(); m.shader = sh; logo.material = m
@@ -112,7 +116,7 @@ func _build_ui() -> void:
 	banner.texture = OutfitCatalog.load_texture_safe("res://assets/ui_v2/title_crest_fallback.png")
 	banner.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	banner.stretch_mode = TextureRect.STRETCH_SCALE
-	banner.size = Vector2(540, 128)
+	banner.size = Vector2(540, 124)
 	banner.position = Vector2(10, 108 if bonus_crest != null else 30)
 	var sh2 := load("res://shaders/shimmer_gold.gdshader") as Shader
 	if sh2:
@@ -180,6 +184,14 @@ func _build_ui() -> void:
 	_modal_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_modal_layer.visible = false
 	add_child(_modal_layer)
+
+func _sync_audio_icons() -> void:
+	if _btn_music:
+		var ic := OutfitCatalog.load_texture_safe("res://assets/ui_v2/music_off.png" if GameState.music_muted else "res://assets/ui_v2/music_on.png")
+		if ic: _btn_music.icon = ic
+	if _btn_sfx:
+		var ic2 := OutfitCatalog.load_texture_safe("res://assets/ui_v2/sound_off.png" if GameState.sfx_muted else "res://assets/ui_v2/sound_on.png")
+		if ic2: _btn_sfx.icon = ic2
 
 func _show_modal(title_text: String, content_builder: Callable, size: Vector2 = Vector2(580, 400)) -> void:
 	for ch in _modal_layer.get_children():
@@ -305,7 +317,7 @@ func _open_settings() -> void:
 		ms.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ms.value_changed.connect(func(v):
 			GameState.music_volume = v; GameState.music_muted = (v <= 0.01)
-			AudioManager.apply_volumes(); GameState.save_data()
+			AudioManager.apply_volumes(); GameState.save_data(); _sync_audio_icons()
 		)
 		mr.add_child(ms); body.add_child(mr)
 
@@ -316,7 +328,7 @@ func _open_settings() -> void:
 		ss.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ss.value_changed.connect(func(v):
 			GameState.sfx_volume = v; GameState.sfx_muted = (v <= 0.01)
-			GameState.save_data()
+			GameState.save_data(); _sync_audio_icons()
 		)
 		sr.add_child(ss); body.add_child(sr)
 

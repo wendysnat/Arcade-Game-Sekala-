@@ -94,21 +94,41 @@ static func make_icon_button(icon_path: String, size_px: int = 44) -> Button:
 
 static func attach_juicy_button(b: Button) -> void:
 	b.pivot_offset = b.custom_minimum_size * 0.5
-	b.resized.connect(func(): b.pivot_offset = b.size * 0.5)
+	b.resized.connect(func():
+		if is_instance_valid(b):
+			b.pivot_offset = b.size * 0.5
+	)
+	var kill_prev := func():
+		if is_instance_valid(b) and b.has_meta("_juicy_tw"):
+			var old = b.get_meta("_juicy_tw")
+			if old is Tween and old.is_valid():
+				old.kill()
 	b.mouse_entered.connect(func():
+		if not is_instance_valid(b):
+			return
 		AudioManager.play_sfx("hover", 0.05, 0.45)
+		kill_prev.call()
 		var tw := b.create_tween()
-		tw.tween_property(b, "scale", Vector2(1.055, 1.055), 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		b.set_meta("_juicy_tw", tw)
+		tw.tween_property(b, "scale", Vector2(1.045, 1.045), 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	)
 	b.mouse_exited.connect(func():
+		if not is_instance_valid(b):
+			return
+		kill_prev.call()
 		var tw := b.create_tween()
+		b.set_meta("_juicy_tw", tw)
 		tw.tween_property(b, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_SINE)
 	)
 	b.pressed.connect(func():
+		if not is_instance_valid(b):
+			return
 		AudioManager.play_sfx("click", 0.04, 0.72)
+		kill_prev.call()
 		var tw := b.create_tween()
-		tw.tween_property(b, "scale", Vector2(0.94, 0.94), 0.06)
-		tw.tween_property(b, "scale", Vector2(1.03, 1.03), 0.10).set_trans(Tween.TRANS_BACK)
+		b.set_meta("_juicy_tw", tw)
+		tw.tween_property(b, "scale", Vector2(0.95, 0.95), 0.06)
+		tw.tween_property(b, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_BACK)
 	)
 
 static func make_label(txt: String, font_size: int = 20, col: Color = COL_TEXT_CREAM, h_align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> Label:
@@ -190,10 +210,15 @@ static func add_confetti_burst(parent: Node, pos: Vector2, amount: int = 42) -> 
 	p.emitting = true
 	return p
 
-static func add_batik_corners(ctrl: Control, inset: float = 8.0, size_px: float = 42.0) -> void:
+static func add_batik_corners(ctrl: Control, inset: float = 8.0, size_px: float = 34.0) -> void:
 	var tex := OutfitCatalog.load_texture_safe("res://assets/ui_v2/batik_corner.png")
 	if tex == null:
 		return
+	# Use a non-container overlay Control so PanelContainer does not stretch the corners
+	var overlay := Control.new()
+	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ctrl.add_child(overlay)
 	var configs := [
 		[Control.PRESET_TOP_LEFT, false, false],
 		[Control.PRESET_TOP_RIGHT, true, false],
@@ -209,6 +234,7 @@ static func add_batik_corners(ctrl: Control, inset: float = 8.0, size_px: float 
 		tr.size = Vector2(size_px, size_px)
 		tr.flip_h = cfg[1]
 		tr.flip_v = cfg[2]
+		tr.modulate = Color(1.0, 0.94, 0.78, 0.78)
 		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		tr.set_anchors_preset(cfg[0])
 		if cfg[0] == Control.PRESET_TOP_LEFT:
@@ -223,4 +249,4 @@ static func add_batik_corners(ctrl: Control, inset: float = 8.0, size_px: float 
 		else:
 			tr.offset_left = -inset - size_px; tr.offset_top = -inset - size_px
 			tr.offset_right = -inset; tr.offset_bottom = -inset
-		ctrl.add_child(tr)
+		overlay.add_child(tr)

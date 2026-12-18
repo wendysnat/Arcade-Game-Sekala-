@@ -21,7 +21,7 @@ func _build_ui() -> void:
 
 	UITheme.add_ambient_petals(self, true)
 	UITheme.add_ambient_petals(self, false)
-	UITheme.add_confetti_burst(self, Vector2(640, 120), 75)
+	UITheme.add_confetti_burst(self, Vector2(640, 175), 44)
 
 	var total_score := GameState.get_session_total_score()
 	var total_stars := GameState.get_session_total_stars()
@@ -75,8 +75,9 @@ func _build_ui() -> void:
 		vb.add_child(stage)
 
 		var chibi := ChibiPreview.new()
-		chibi.position = Vector2(146, 152)
-		chibi.scale = Vector2(0.145, 0.145)
+		var c_scale := 0.106
+		chibi.set_display_scale(Vector2(c_scale, c_scale))
+		chibi.position = Vector2(143.0 + OutfitCatalog.CHIBI_VISUAL_OFFSET.x * c_scale, 122.0)
 		stage.add_child(chibi)
 		chibi.apply_outfit(GameState.level_outfits[i])
 
@@ -132,8 +133,22 @@ func _build_ui() -> void:
 
 func _save_snapshot() -> void:
 	AudioManager.play_sfx("shutter", 0.02, 0.85)
+	var toast_txt := ""
 	if OS.has_feature("web"):
-		return
-	var img := get_viewport().get_texture().get_image()
-	if img != null:
-		img.save_png("user://sekala_finale_%d.png" % Time.get_unix_time_from_system())
+		toast_txt = GameState.t("Gunakan Screenshot browser untuk menyimpan foto!", "Use your browser screenshot to save this photo!")
+	else:
+		var img := get_viewport().get_texture().get_image()
+		if img != null:
+			var fn := "user://sekala_finale_%d.png" % Time.get_unix_time_from_system()
+			img.save_png(fn)
+			toast_txt = GameState.t("Foto tersimpan!", "Snapshot saved!")
+	if toast_txt != "":
+		var pill := UITheme.make_pill_panel(Color(0.22, 0.12, 0.08, 0.94), UITheme.COL_GOLD_BRIGHT)
+		pill.position = Vector2(440, 566)
+		pill.z_index = 30
+		pill.add_child(UITheme.make_label(toast_txt, 15, UITheme.COL_GOLD_BRIGHT, HORIZONTAL_ALIGNMENT_CENTER))
+		add_child(pill)
+		var tw := create_tween()
+		tw.tween_interval(1.8)
+		tw.tween_property(pill, "modulate:a", 0.0, 0.4)
+		tw.tween_callback(pill.queue_free)

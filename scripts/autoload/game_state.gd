@@ -20,8 +20,8 @@ var best_ranks: Array[String] = ["-", "-", "-"]
 var total_plays: int = 0
 var best_total_score: int = 0
 
-var music_volume: float = 0.72
-var sfx_volume: float = 0.85
+var music_volume: float = 0.55
+var sfx_volume: float = 0.60
 var music_muted: bool = false
 var sfx_muted: bool = false
 
@@ -273,8 +273,8 @@ func load_save() -> void:
 	if cfg.load(SAVE_PATH) != OK:
 		return
 	language = str(cfg.get_value("settings", "language", "id"))
-	music_volume = float(cfg.get_value("settings", "music_volume", 0.72))
-	sfx_volume = float(cfg.get_value("settings", "sfx_volume", 0.85))
+	music_volume = float(cfg.get_value("settings", "music_volume", 0.55))
+	sfx_volume = float(cfg.get_value("settings", "sfx_volume", 0.60))
 	music_muted = bool(cfg.get_value("settings", "music_muted", false))
 	sfx_muted = bool(cfg.get_value("settings", "sfx_muted", false))
 	selected_hints_enabled = bool(cfg.get_value("settings", "hints_enabled", true))

@@ -2,22 +2,33 @@ extends Node
 
 const BASE_CHAR_PATH := "res://assets/characters/Alya/Base chibi Alya.png"
 const FULL_CANVAS_SIZE := Vector2(1536, 2048)
-const CHARACTER_CENTER := Vector2(410, 355)
-const CHARACTER_SCALE := Vector2(0.214, 0.214)
+const CHARACTER_CENTER := Vector2(408, 336)
+const CHARACTER_SCALE := Vector2(0.195, 0.195)
+# Base chibi Alya content bbox is x=185..1179 (center x=682 vs 768 => -86px).
+const CHIBI_VISUAL_OFFSET := Vector2(86, 0)
+
+# Exact portrait crop (3:4) on Alya default.png matching alya_happy.png & alya_dislike.png (540x720)
+const ALYA_DEFAULT_PORTRAIT_RECT := Rect2(500, 310, 510, 680)
 
 const CATEGORIES := ["Top", "Bottom", "Outer", "Accessories"]
 
+# Scale-independent local offsets in Base chibi Alya (1536x2048) canvas coordinates
 const ACCESSORY_SLOTS := {
-	"shoes":    {"position": Vector2(410, 533), "scale": Vector2(0.214, 0.214), "z_index": 0, "under_clothes": true},
-	"necklace": {"position": Vector2(412, 322), "scale": Vector2(0.214, 0.214), "z_index": 4, "under_clothes": false},
-	"armband":  {"position": Vector2(468, 374), "scale": Vector2(0.214, 0.214), "z_index": 5, "under_clothes": false},
-	"glove":    {"position": Vector2(419, 422), "scale": Vector2(0.214, 0.214), "z_index": 5, "under_clothes": false},
-	"ring":     {"position": Vector2(498, 420), "scale": Vector2(0.214, 0.214), "z_index": 6, "under_clothes": false},
-	"earring":  {"position": Vector2(460, 264), "scale": Vector2(0.214, 0.214), "z_index": 6, "under_clothes": false},
-	"bag":      {"position": Vector2(330, 445), "scale": Vector2(0.235, 0.235), "z_index": 6, "under_clothes": false},
-	"glasses":  {"position": Vector2(392, 248), "scale": Vector2(0.214, 0.214), "z_index": 7, "under_clothes": false},
-	"ribbon":   {"position": Vector2(462, 198), "scale": Vector2(0.214, 0.214), "z_index": 8, "under_clothes": false},
-	"hat":      {"position": Vector2(398, 168), "scale": Vector2(0.250, 0.250), "z_index": 9, "under_clothes": false},
+	"shoes":    {"local_pos": Vector2(0, 820),     "local_scale": Vector2(1.0, 1.0),   "z_index": 0, "under_clothes": true},
+	"necklace": {"local_pos": Vector2(-102, -138), "local_scale": Vector2(1.05, 1.05), "z_index": 4, "under_clothes": false},
+	"armband":  {"local_pos": Vector2(205, 112),   "local_scale": Vector2(0.95, 0.95), "z_index": 5, "under_clothes": false},
+	"glove":    {"local_pos": Vector2(150, 260),   "local_scale": Vector2(1.0, 1.0),   "z_index": 5, "under_clothes": false},
+	"ring":     {"local_pos": Vector2(342, 315),   "local_scale": Vector2(0.85, 0.85), "z_index": 6, "under_clothes": false},
+	"earring":  {"local_pos": Vector2(142, -365),  "local_scale": Vector2(0.85, 0.85), "z_index": 6, "under_clothes": false},
+	"bag":      {"local_pos": Vector2(-415, 390),  "local_scale": Vector2(1.20, 1.20), "z_index": 6, "under_clothes": false},
+	"glasses":  {"local_pos": Vector2(-150, -470), "local_scale": Vector2(1.38, 1.38), "z_index": 7, "under_clothes": false},
+	"ribbon":   {"local_pos": Vector2(128, -685),  "local_scale": Vector2(1.25, 1.25), "z_index": 8, "under_clothes": false},
+	"hat":      {"local_pos": Vector2(-145, -830), "local_scale": Vector2(1.55, 1.55), "z_index": 9, "under_clothes": false},
+}
+
+# Non-full-canvas clothing items aligned onto Base chibi Alya's torso (center x=662, y=1076)
+const ITEM_LOCAL_OVERRIDES := {
+	"Top.png": {"local_pos": Vector2(-106, 52), "local_scale": Vector2(0.86, 0.86)},
 }
 
 const KNOWN_MANIFEST := {
@@ -89,6 +100,8 @@ const ITEM_META := {
 var _items_by_cat: Dictionary = {}
 var _thumb_cache: Dictionary = {}
 var _tex_cache: Dictionary = {}
+var _cropped_char_cache: Dictionary = {}
+var _alya_portrait_cache: Dictionary = {}
 
 func _ready() -> void:
 	scan_all_categories()
@@ -204,6 +217,50 @@ func load_texture_safe(path: String) -> Texture2D:
 			return tex
 	return null
 
+func get_cropped_character(path: String) -> Texture2D:
+	if _cropped_char_cache.has(path):
+		return _cropped_char_cache[path]
+	var tex := load_texture_safe(path)
+	if tex == null:
+		return null
+	var img := tex.get_image()
+	if img != null and img.get_width() > 0:
+		if img.is_compressed():
+			img.decompress()
+		var used := img.get_used_rect()
+		if used.size.x > 16 and used.size.y > 16:
+			var pad := 4
+			var x0 := maxi(0, used.position.x - pad)
+			var y0 := maxi(0, used.position.y - pad)
+			var x1 := mini(img.get_width(), used.end.x + pad)
+			var y1 := mini(img.get_height(), used.end.y + pad)
+			var at := AtlasTexture.new()
+			at.atlas = tex
+			at.region = Rect2(x0, y0, x1 - x0, y1 - y0)
+			_cropped_char_cache[path] = at
+			return at
+	_cropped_char_cache[path] = tex
+	return tex
+
+func get_alya_portrait(mood: String = "default") -> Texture2D:
+	if _alya_portrait_cache.has(mood):
+		return _alya_portrait_cache[mood]
+	var tex: Texture2D = null
+	if mood == "love" or mood == "happy":
+		tex = load_texture_safe("res://assets/characters/Alya/alya_happy.png")
+	elif mood == "dislike":
+		tex = load_texture_safe("res://assets/characters/Alya/alya_dislike.png")
+	if tex == null:
+		var base := load_texture_safe("res://assets/characters/Alya/Alya default.png")
+		if base != null:
+			var at := AtlasTexture.new()
+			at.atlas = base
+			at.region = ALYA_DEFAULT_PORTRAIT_RECT
+			tex = at
+	if tex != null:
+		_alya_portrait_cache[mood] = tex
+	return tex
+
 func get_cropped_thumbnail(path: String) -> Texture2D:
 	if _thumb_cache.has(path):
 		return _thumb_cache[path]
@@ -211,7 +268,9 @@ func get_cropped_thumbnail(path: String) -> Texture2D:
 	if tex == null:
 		return null
 	var img := tex.get_image()
-	if img != null and not img.is_compressed() and img.get_width() > 0:
+	if img != null and img.get_width() > 0:
+		if img.is_compressed():
+			img.decompress()
 		var used := img.get_used_rect()
 		if used.size.x > 4 and used.size.y > 4:
 			var pad := 6
@@ -219,8 +278,9 @@ func get_cropped_thumbnail(path: String) -> Texture2D:
 			var y0 := maxi(0, used.position.y - pad)
 			var x1 := mini(img.get_width(), used.end.x + pad)
 			var y1 := mini(img.get_height(), used.end.y + pad)
-			var cropped := img.get_region(Rect2i(x0, y0, x1 - x0, y1 - y0))
-			var at := ImageTexture.create_from_image(cropped)
+			var at := AtlasTexture.new()
+			at.atlas = tex
+			at.region = Rect2(x0, y0, x1 - x0, y1 - y0)
 			_thumb_cache[path] = at
 			return at
 	_thumb_cache[path] = tex
@@ -351,7 +411,7 @@ func score_outfit(equipped: Dictionary, level_data: Dictionary, time_left: float
 	else:
 		stars = 1; rank = "C"
 
-	var sum_id := "Congrats! Alya would definitely like this!" if total >= 74 else ("Bagus! Sedikit lagi jadi sempurna!" if total >= 58 else "Hmm... coba sesuaikan lagi dengan temanya ya!")
+	var sum_id := "Selamat! Alya pasti suka banget gaya ini!" if total >= 74 else ("Bagus! Sedikit lagi jadi sempurna!" if total >= 58 else "Hmm... coba sesuaikan lagi dengan temanya ya!")
 	var sum_en := "Congrats! Alya would definitely like this!" if total >= 74 else ("Lovely! Just a few tweaks from perfection!" if total >= 58 else "Hmm... try matching the occasion theme a bit closer!")
 
 	return {

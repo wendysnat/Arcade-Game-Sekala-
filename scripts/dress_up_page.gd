@@ -32,7 +32,12 @@ var _finish_btn: Button
 var _flash_rect: ColorRect
 var _hint_popup: PanelContainer
 var _pause: CanvasLayer
+var _btn_music: Button
+var _portrait_tween: Tween
 var _pulse_time: float = 0.0
+
+const PORTRAIT_POS := Vector2(1070, 480)
+const PORTRAIT_SIZE := Vector2(198, 240)
 
 func _ready() -> void:
 	_lvl = GameState.get_current_level()
@@ -46,9 +51,12 @@ func _process(delta: float) -> void:
 	if _chibi:
 		_chibi.position.y = OutfitCatalog.CHARACTER_CENTER.y + sin(_pulse_time * 1.9) * 2.2
 
-	if _finish_btn and not _finish_btn.is_hovered() and _equipped["Top"] != null and _equipped["Bottom"] != null:
-		var ps := 1.0 + sin(_pulse_time * 4.0) * 0.03
-		_finish_btn.scale = Vector2(ps, ps)
+	if _finish_btn and not _finish_btn.is_hovered():
+		if _equipped["Top"] != null and _equipped["Bottom"] != null:
+			var ps := 1.0 + sin(_pulse_time * 4.0) * 0.025
+			_finish_btn.scale = Vector2(ps, ps)
+		elif _finish_btn.scale != Vector2.ONE:
+			_finish_btn.scale = _finish_btn.scale.lerp(Vector2.ONE, minf(1.0, delta * 12.0))
 
 	if _timer_active and not _submitted:
 		_time_left -= delta
@@ -93,7 +101,7 @@ func _build_ui() -> void:
 
 	_chibi = ChibiPreview.new()
 	_chibi.position = OutfitCatalog.CHARACTER_CENTER
-	_chibi.scale = OutfitCatalog.CHARACTER_SCALE
+	_chibi.set_display_scale(OutfitCatalog.CHARACTER_SCALE)
 	add_child(_chibi)
 
 	var lvl_pill := UITheme.make_pill_panel(Color(0.24, 0.13, 0.08, 0.90), UITheme.COL_GOLD)
@@ -139,14 +147,13 @@ func _build_ui() -> void:
 	_timer_pill.add_child(th)
 	add_child(_timer_pill)
 
-	var btn_music := UITheme.make_icon_button("res://assets/ui_v2/music_off.png" if GameState.music_muted else "res://assets/ui_v2/music_on.png", 40)
-	btn_music.position = Vector2(1136, 15)
-	btn_music.pressed.connect(func():
+	_btn_music = UITheme.make_icon_button("res://assets/ui_v2/music_off.png" if GameState.music_muted else "res://assets/ui_v2/music_on.png", 40)
+	_btn_music.position = Vector2(1136, 15)
+	_btn_music.pressed.connect(func():
 		AudioManager.toggle_music_mute()
-		var ic := OutfitCatalog.load_texture_safe("res://assets/ui_v2/music_off.png" if GameState.music_muted else "res://assets/ui_v2/music_on.png")
-		if ic: btn_music.icon = ic
+		_sync_music_icon()
 	)
-	add_child(btn_music)
+	add_child(_btn_music)
 
 	var btn_pause := UITheme.make_wood_button("II", 15, Vector2(44, 40))
 	btn_pause.position = Vector2(1188, 15)
@@ -222,36 +229,43 @@ func _build_ui() -> void:
 	_page_bar.add_child(b_prev); _page_bar.add_child(_page_lbl); _page_bar.add_child(b_next)
 	grid_col.add_child(_page_bar)
 
-	var util := HBoxContainer.new()
-	util.position = Vector2(26, 520)
-	util.add_theme_constant_override("separation", 8)
+	var util := GridContainer.new()
+	util.columns = 2
+	util.position = Vector2(24, 488)
+	util.z_index = 15
+	util.add_theme_constant_override("h_separation", 8)
+	util.add_theme_constant_override("v_separation", 8)
 	add_child(util)
 
-	var b_undo := UITheme.make_wood_button(GameState.t("↩ Undo", "↩ Undo"), 14, Vector2(88, 36))
+	var b_undo := UITheme.make_wood_button(GameState.t("↩ Undo", "↩ Undo"), 13, Vector2(92, 36))
 	b_undo.pressed.connect(_on_undo)
-	var b_rand := UITheme.make_wood_button(GameState.t("🎲 Acak", "🎲 Random"), 14, Vector2(96, 36))
+	var b_rand := UITheme.make_wood_button(GameState.t("🎲 Acak", "🎲 Random"), 13, Vector2(92, 36))
 	b_rand.pressed.connect(_on_randomize)
-	var b_clr := UITheme.make_wood_button(GameState.t("✕ Lepas", "✕ Clear"), 14, Vector2(92, 36))
+	var b_clr := UITheme.make_wood_button(GameState.t("✕ Lepas", "✕ Clear"), 13, Vector2(92, 36))
 	b_clr.pressed.connect(_on_clear_all)
-	var b_hint := UITheme.make_wood_button(GameState.t("💡 Tips", "💡 Hint"), 14, Vector2(86, 36))
+	var b_hint := UITheme.make_wood_button(GameState.t("💡 Tips", "💡 Hint"), 13, Vector2(92, 36))
 	b_hint.pressed.connect(_toggle_hint)
 	util.add_child(b_undo); util.add_child(b_rand); util.add_child(b_clr); util.add_child(b_hint)
 
+	# Placed cleanly at top-left under the Level pill so chips never overlap Alya's dress or shoes
 	_wearing_bar = HBoxContainer.new()
-	_wearing_bar.position = Vector2(26, 480)
+	_wearing_bar.position = Vector2(22, 64)
+	_wearing_bar.z_index = 15
 	_wearing_bar.add_theme_constant_override("separation", 6)
 	add_child(_wearing_bar)
 
 	# Positioned cleanly LEFT of Alya's portrait (x=738..1028) & BELOW wardrobe (y=522..568)
 	_finish_btn = UITheme.make_gold_button(GameState.t("★ SELESAI & NILAI", "★ FINISH & SCORE"), 18, Vector2(290, 46))
 	_finish_btn.position = Vector2(738, 522)
+	_finish_btn.z_index = 15
 	_finish_btn.pressed.connect(_on_submit)
 	add_child(_finish_btn)
 
 	# Bottom Dialogue Reaction Box (width keeps text cleanly left of portrait!)
-	var rbox := UITheme.make_wood_panel(0.90, 20)
+	var rbox := UITheme.make_wood_panel(0.92, 20)
 	rbox.position = Vector2(26, 578)
-	rbox.size = Vector2(1042, 122)
+	rbox.size = Vector2(1036, 122)
+	rbox.z_index = 15
 	add_child(rbox)
 
 	var rvb := VBoxContainer.new()
@@ -273,18 +287,20 @@ func _build_ui() -> void:
 	rvb.add_child(_reaction_lbl)
 
 	_portrait = TextureRect.new()
-	_portrait.position = Vector2(1062, 474)
-	_portrait.size = Vector2(210, 246)
+	_portrait.position = PORTRAIT_POS
+	_portrait.size = PORTRAIT_SIZE
+	_portrait.z_index = 16
 	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_portrait.pivot_offset = Vector2(105, 220)
+	_portrait.pivot_offset = Vector2(PORTRAIT_SIZE.x * 0.5, PORTRAIT_SIZE.y * 0.9)
 	_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_portrait.texture = OutfitCatalog.load_texture_safe("res://assets/characters/Alya/Alya default.png")
+	_portrait.texture = OutfitCatalog.get_alya_portrait("default")
 	add_child(_portrait)
 
 	_emote_badge = TextureRect.new()
-	_emote_badge.position = Vector2(1078, 492)
-	_emote_badge.size = Vector2(46, 46)
+	_emote_badge.position = Vector2(1048, 524)
+	_emote_badge.size = Vector2(40, 40)
+	_emote_badge.z_index = 17
 	_emote_badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_emote_badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_emote_badge.visible = false
@@ -292,7 +308,8 @@ func _build_ui() -> void:
 	add_child(_emote_badge)
 
 	_hint_popup = UITheme.make_cream_panel(16)
-	_hint_popup.position = Vector2(26, 68)
+	_hint_popup.position = Vector2(22, 102)
+	_hint_popup.z_index = 18
 	_hint_popup.custom_minimum_size = Vector2(360, 0)
 	_hint_popup.visible = false
 	var hl := UITheme.make_label(GameState.get_level_hint(GameState.current_level_idx), 14, UITheme.COL_TEXT_DARK)
@@ -303,6 +320,7 @@ func _build_ui() -> void:
 
 	_flash_rect = ColorRect.new()
 	_flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_flash_rect.z_index = 30
 	_flash_rect.color = Color(1, 0.98, 0.92, 0.0)
 	_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_flash_rect)
@@ -310,7 +328,13 @@ func _build_ui() -> void:
 	var ps := load("res://scenes/pause_overlay.tscn") as PackedScene
 	if ps:
 		_pause = ps.instantiate()
+		_pause.resumed.connect(_sync_music_icon)
 		add_child(_pause)
+
+func _sync_music_icon() -> void:
+	if _btn_music:
+		var ic := OutfitCatalog.load_texture_safe("res://assets/ui_v2/music_off.png" if GameState.music_muted else "res://assets/ui_v2/music_on.png")
+		if ic: _btn_music.icon = ic
 
 func _refresh_all() -> void:
 	_refresh_tabs()
@@ -322,7 +346,7 @@ func _refresh_all() -> void:
 func _refresh_tabs() -> void:
 	for cat in OutfitCatalog.CATEGORIES:
 		var tb: Button = _tab_btns[cat]
-		var active := (cat == _current_cat)
+		var active: bool = (cat == _current_cat)
 		tb.add_theme_stylebox_override("normal", UITheme.style_box(
 			UITheme.COL_GOLD if active else Color(0.95, 0.88, 0.76, 0.92),
 			UITheme.COL_TEXT_DARK if active else UITheme.COL_WOOD_MID,
@@ -378,11 +402,11 @@ func _populate_grid() -> void:
 		img_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(img_r)
 
-		var nm := UITheme.make_label(OutfitCatalog.get_item_display_name(item), 11, UITheme.COL_TEXT_DARK, HORIZONTAL_ALIGNMENT_CENTER)
+		var nm := UITheme.make_label(OutfitCatalog.get_item_display_name(item), 10, UITheme.COL_TEXT_DARK, HORIZONTAL_ALIGNMENT_CENTER)
 		nm.add_theme_color_override("font_shadow_color", Color(0,0,0,0))
 		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		nm.clip_text = true
-		nm.custom_minimum_size = Vector2(0, 30)
+		nm.custom_minimum_size = Vector2(0, 32)
 		nm.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		vb.add_child(nm)
 
@@ -399,8 +423,9 @@ func _populate_grid() -> void:
 		if is_eq:
 			var ck := TextureRect.new()
 			ck.texture = OutfitCatalog.load_texture_safe("res://assets/ui_v2/check_badge.png")
-			ck.size = Vector2(24, 24)
-			ck.position = Vector2(72, 6)
+			ck.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+			ck.offset_left = -26; ck.offset_top = 4
+			ck.offset_right = -4; ck.offset_bottom = 26
 			ck.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			ck.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			ck.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -463,14 +488,15 @@ func _trigger_live_reaction(item: Dictionary) -> void:
 	var occ := GameState.get_level_title(GameState.current_level_idx)
 	var th := GameState.get_level_theme(GameState.current_level_idx)
 
-	var p_base := OutfitCatalog.load_texture_safe("res://assets/characters/Alya/Alya default.png")
-	var p_happy := OutfitCatalog.load_texture_safe("res://assets/characters/Alya/alya_happy.png")
-	var p_dis := OutfitCatalog.load_texture_safe("res://assets/characters/Alya/alya_dislike.png")
+	if _portrait_tween and _portrait_tween.is_valid():
+		_portrait_tween.kill()
+	_portrait.position = PORTRAIT_POS
+	_portrait.scale = Vector2.ONE
 
 	if mood == "love":
 		AudioManager.play_sfx("like", 0.03, 0.60)
-		_portrait.texture = p_happy if p_happy != null else p_base
-		_portrait.modulate = Color(1.06, 1.0, 1.02, 1.0)
+		_portrait.texture = OutfitCatalog.get_alya_portrait("love")
+		_portrait.modulate = Color(1.04, 1.0, 1.02, 1.0)
 		_emote_badge.texture = OutfitCatalog.load_texture_safe("res://assets/ui_v2/heart_pink.png")
 		_emote_badge.visible = true
 		var lines_id := [
@@ -483,27 +509,27 @@ func _trigger_live_reaction(item: Dictionary) -> void:
 		]
 		var pool := lines_id if GameState.language == "id" else lines_en
 		_reaction_lbl.text = pool[randi() % pool.size()] % [nm, occ]
-		UITheme.add_confetti_burst(self, OutfitCatalog.CHARACTER_CENTER + Vector2(0, -40), 16)
-		var tw := create_tween()
-		tw.tween_property(_portrait, "scale", Vector2(1.06, 1.06), 0.12).set_trans(Tween.TRANS_BACK)
-		tw.tween_property(_portrait, "scale", Vector2.ONE, 0.16)
+		UITheme.add_confetti_burst(self, OutfitCatalog.CHARACTER_CENTER + Vector2(0, -40), 14)
+		_portrait_tween = create_tween()
+		_portrait_tween.tween_property(_portrait, "scale", Vector2(1.05, 1.05), 0.12).set_trans(Tween.TRANS_BACK)
+		_portrait_tween.tween_property(_portrait, "scale", Vector2.ONE, 0.16)
 	elif mood == "dislike":
 		AudioManager.play_sfx("dislike", 0.05, 0.60)
-		_portrait.texture = p_dis if p_dis != null else p_base
-		_portrait.modulate = Color(0.92, 0.90, 0.98, 1.0)
+		_portrait.texture = OutfitCatalog.get_alya_portrait("dislike")
+		_portrait.modulate = Color(0.94, 0.92, 0.98, 1.0)
 		_emote_badge.texture = OutfitCatalog.load_texture_safe("res://assets/ui_v2/sweatdrop.png")
 		_emote_badge.visible = true
 		_reaction_lbl.text = GameState.t(
 			"Hmm... kayaknya %s kurang cocok deh buat tema %s.",
 			"Hmm... I'm not sure %s really fits the %s theme."
 		) % [nm, th]
-		var tw := create_tween()
-		tw.tween_property(_portrait, "position:x", 1072.0, 0.06)
-		tw.tween_property(_portrait, "position:x", 1054.0, 0.06)
-		tw.tween_property(_portrait, "position:x", 1062.0, 0.08)
+		_portrait_tween = create_tween()
+		_portrait_tween.tween_property(_portrait, "position:x", PORTRAIT_POS.x + 10.0, 0.06)
+		_portrait_tween.tween_property(_portrait, "position:x", PORTRAIT_POS.x - 8.0, 0.06)
+		_portrait_tween.tween_property(_portrait, "position:x", PORTRAIT_POS.x, 0.08)
 	else:
 		AudioManager.play_sfx("neutral", 0.04, 0.45)
-		_portrait.texture = p_base
+		_portrait.texture = OutfitCatalog.get_alya_portrait("default")
 		_portrait.modulate = Color.WHITE
 		_emote_badge.texture = OutfitCatalog.load_texture_safe("res://assets/ui_v2/sparkle.png")
 		_emote_badge.visible = true
@@ -524,7 +550,7 @@ func _refresh_wearing_chips() -> void:
 	for ch in _wearing_bar.get_children():
 		ch.queue_free()
 	var count := 0
-	var max_chips := 5
+	var max_chips := 4
 	for cat in ["Top", "Bottom", "Outer"]:
 		if _equipped[cat] != null and count < max_chips:
 			_add_chip(_equipped[cat])
@@ -573,7 +599,7 @@ func _on_randomize() -> void:
 	AudioManager.play_sfx("like", 0.06, 0.55)
 	UITheme.add_confetti_burst(self, OutfitCatalog.CHARACTER_CENTER, 20)
 	_refresh_all()
-	_reaction_lbl.text = GameState.t(""Surprise mix! Bagaimana menurutmu?"", ""Surprise mix! What do you think?"")
+	_reaction_lbl.text = GameState.t("Surprise mix! Bagaimana menurutmu?", "Surprise mix! What do you think?")
 
 func _toggle_hint() -> void:
 	_hint_popup.visible = not _hint_popup.visible

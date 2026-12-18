@@ -27,6 +27,18 @@ const SFX_PATHS := {
 	"ending": "res://assets/audio/sfx_grand_ending.wav"
 }
 
+const BGM_HEADROOM := 0.50
+const SFX_HEADROOM := 0.62
+
+const SFX_GAIN := {
+	"hover": 0.48,
+	"type": 0.42,
+	"click": 0.72,
+	"whoosh": 0.65,
+	"shutter": 0.75,
+	"tick": 0.65,
+}
+
 var _bgm_a: AudioStreamPlayer
 var _bgm_b: AudioStreamPlayer
 var _active_bgm: AudioStreamPlayer
@@ -70,9 +82,16 @@ func _lin_to_db(val: float) -> float:
 	return linear_to_db(clampf(val, 0.0, 1.0))
 
 func apply_volumes() -> void:
-	var target_db := -80.0 if GameState.music_muted else _lin_to_db(GameState.music_volume * 0.65)
-	if _active_bgm != null and _active_bgm.playing:
-		_active_bgm.volume_db = target_db
+	if _fade_tween and _fade_tween.is_valid():
+		_fade_tween.kill()
+	var target_db := -80.0 if GameState.music_muted else _lin_to_db(GameState.music_volume * BGM_HEADROOM)
+	if _active_bgm != null:
+		if GameState.music_muted:
+			_active_bgm.volume_db = -80.0
+		else:
+			_active_bgm.volume_db = target_db
+			if not _active_bgm.playing and _current_track != "" and _active_bgm.stream != null:
+				_active_bgm.play()
 
 func play_bgm(track_key: String, fade_time: float = 0.9) -> void:
 	if track_key == _current_track and _active_bgm.playing:
@@ -101,7 +120,7 @@ func play_bgm(track_key: String, fade_time: float = 0.9) -> void:
 	_current_track = track_key
 
 	next.stream = stream
-	var target_db := -80.0 if GameState.music_muted else _lin_to_db(GameState.music_volume * 0.65)
+	var target_db := -80.0 if GameState.music_muted else _lin_to_db(GameState.music_volume * BGM_HEADROOM)
 	next.volume_db = -60.0 if not GameState.music_muted else -80.0
 	next.play()
 
@@ -126,8 +145,9 @@ func play_sfx(key: String, pitch_jitter: float = 0.04, vol_scale: float = 1.0) -
 		return
 	var p := _sfx_pool[_sfx_idx]
 	_sfx_idx = (_sfx_idx + 1) % _sfx_pool.size()
+	var key_gain: float = float(SFX_GAIN.get(key, 1.0))
 	p.stream = stream
-	p.volume_db = _lin_to_db(GameState.sfx_volume * vol_scale)
+	p.volume_db = _lin_to_db(GameState.sfx_volume * vol_scale * key_gain * SFX_HEADROOM)
 	p.pitch_scale = randf_range(1.0 - pitch_jitter, 1.0 + pitch_jitter) if pitch_jitter > 0.0 else 1.0
 	p.play()
 

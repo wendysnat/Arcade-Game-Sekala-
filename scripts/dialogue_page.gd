@@ -17,7 +17,12 @@ var _char_count: int = 0
 var _typing: bool = false
 var _type_timer: float = 0.0
 var _time: float = 0.0
+var _emote_base_y: float = 155.0
 var _pause: CanvasLayer
+
+const SEKALA_BASE_Y := 145.0
+const ALYA_BASE_Y := 180.0
+const ALYA_OUTRO_BASE_Y := 355.0
 
 func _ready() -> void:
 	var lvl := GameState.get_current_level()
@@ -115,33 +120,34 @@ func _build_ui() -> void:
 	UITheme.make_vignette(self, 0.24)
 
 	_sekala = TextureRect.new()
-	_sekala.texture = OutfitCatalog.load_texture_safe("res://assets/characters/Sekala/Sekala default.png")
+	_sekala.texture = OutfitCatalog.get_cropped_character("res://assets/characters/Sekala/Sekala default.png")
 	_sekala.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_sekala.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_sekala.size = Vector2(360, 560)
-	_sekala.position = Vector2(90, 128)
-	_sekala.pivot_offset = Vector2(180, 500)
+	_sekala.size = Vector2(280, 495)
+	_sekala.position = Vector2(130, SEKALA_BASE_Y)
+	_sekala.pivot_offset = Vector2(140, 440)
 	add_child(_sekala)
 
 	_alya_default = TextureRect.new()
-	_alya_default.texture = OutfitCatalog.load_texture_safe("res://assets/characters/Alya/Alya default.png")
+	_alya_default.texture = OutfitCatalog.get_cropped_character("res://assets/characters/Alya/Alya default.png")
 	_alya_default.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_alya_default.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_alya_default.size = Vector2(360, 560)
-	_alya_default.position = Vector2(820, 128)
-	_alya_default.pivot_offset = Vector2(180, 500)
+	_alya_default.size = Vector2(260, 460)
+	_alya_default.position = Vector2(880, ALYA_BASE_Y)
+	_alya_default.pivot_offset = Vector2(130, 410)
 	add_child(_alya_default)
 
 	_alya_chibi_outro = ChibiPreview.new()
-	_alya_chibi_outro.position = Vector2(960, 345)
-	_alya_chibi_outro.scale = Vector2(0.24, 0.24)
+	_alya_chibi_outro.position = Vector2(950, ALYA_OUTRO_BASE_Y)
+	_alya_chibi_outro.set_display_scale(Vector2(0.195, 0.195))
 	_alya_chibi_outro.visible = false
 	add_child(_alya_chibi_outro)
 	if GameState.dialogue_mode == "outro":
 		_alya_chibi_outro.apply_outfit(GameState.level_outfits[GameState.current_level_idx])
 
 	_emote = TextureRect.new()
-	_emote.size = Vector2(56, 56)
+	_emote.size = Vector2(54, 54)
+	_emote.z_index = 20
 	_emote.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_emote.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_emote.visible = false
@@ -149,6 +155,7 @@ func _build_ui() -> void:
 
 	var top := HBoxContainer.new()
 	top.position = Vector2(28, 20)
+	top.z_index = 20
 	top.add_theme_constant_override("separation", 10)
 	add_child(top)
 
@@ -169,6 +176,7 @@ func _build_ui() -> void:
 
 	var top_r := HBoxContainer.new()
 	top_r.position = Vector2(1065, 20)
+	top_r.z_index = 20
 	top_r.add_theme_constant_override("separation", 8)
 	add_child(top_r)
 
@@ -182,6 +190,7 @@ func _build_ui() -> void:
 
 	_occasion_banner = UITheme.make_pill_panel(Color(0.22, 0.12, 0.08, 0.90), UITheme.COL_GOLD_BRIGHT)
 	_occasion_banner.position = Vector2(460, 74)
+	_occasion_banner.z_index = 20
 	_occasion_banner.custom_minimum_size = Vector2(360, 42)
 	_occasion_lbl = UITheme.make_label(
 		"%s: %s" % [GameState.t("Tema", "Theme"), GameState.get_level_theme(GameState.current_level_idx)],
@@ -190,7 +199,8 @@ func _build_ui() -> void:
 	_occasion_banner.add_child(_occasion_lbl)
 	add_child(_occasion_banner)
 
-	var dlg := UITheme.make_wood_panel(0.90, 20)
+	var dlg := UITheme.make_wood_panel(0.92, 20)
+	dlg.z_index = 20
 	dlg.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	dlg.offset_left = 48; dlg.offset_right = -48
 	dlg.offset_top = -188; dlg.offset_bottom = -20
@@ -240,12 +250,12 @@ func _build_ui() -> void:
 
 func _process(delta: float) -> void:
 	_time += delta
-	_sekala.position.y = 128.0 + sin(_time * 1.6) * 3.5
-	_alya_default.position.y = 128.0 + cos(_time * 1.5) * 3.5
+	_sekala.position.y = SEKALA_BASE_Y + sin(_time * 1.6) * 3.5
+	_alya_default.position.y = ALYA_BASE_Y + cos(_time * 1.5) * 3.5
 	if _alya_chibi_outro.visible:
-		_alya_chibi_outro.position.y = 345.0 + cos(_time * 1.8) * 5.0
+		_alya_chibi_outro.position.y = ALYA_OUTRO_BASE_Y + cos(_time * 1.8) * 4.5
 	if _emote.visible:
-		_emote.position.y += sin(_time * 5.0) * 0.25
+		_emote.position.y = _emote_base_y + sin(_time * 4.5) * 4.0
 
 	if _typing:
 		_type_timer += delta
@@ -279,35 +289,38 @@ func _show_line(idx: int) -> void:
 	var show_a: bool = entry["show_alya"]
 	var is_outro := (GameState.dialogue_mode == "outro")
 
-	if show_s and not _sekala.visible:
-		_sekala.visible = true
-		_sekala.modulate.a = 0.0
-		create_tween().tween_property(_sekala, "modulate:a", 1.0, 0.35)
-		AudioManager.play_sfx("bell", 0.02, 0.45)
+	var s_col := Color(1, 1, 1, 1) if sp == "Sekala" else Color(0.76, 0.72, 0.70, 0.92)
+	var a_col := Color(1, 1, 1, 1) if sp == "Alya" else Color(0.78, 0.74, 0.72, 0.92)
+
+	var sekala_entering := show_s and not _sekala.visible
 	_sekala.visible = show_s
+	_sekala.modulate = s_col
+	if sekala_entering:
+		_sekala.modulate.a = 0.0
+		create_tween().tween_property(_sekala, "modulate:a", s_col.a, 0.35)
+		AudioManager.play_sfx("bell", 0.02, 0.45)
 
 	if is_outro:
 		_alya_default.visible = false
 		_alya_chibi_outro.visible = show_a
+		_alya_chibi_outro.modulate = a_col
 	else:
 		_alya_chibi_outro.visible = false
-		if show_a and not _alya_default.visible:
-			_alya_default.visible = true
-			_alya_default.modulate.a = 0.0
-			create_tween().tween_property(_alya_default, "modulate:a", 1.0, 0.35)
-			AudioManager.play_sfx("bell", 0.02, 0.55)
+		var alya_entering := show_a and not _alya_default.visible
 		_alya_default.visible = show_a
-
-	_sekala.modulate = Color(1, 1, 1, 1) if sp == "Sekala" else Color(0.76, 0.72, 0.70, 0.92)
-	var a_col := Color(1, 1, 1, 1) if sp == "Alya" else Color(0.78, 0.74, 0.72, 0.92)
-	_alya_default.modulate = a_col
-	_alya_chibi_outro.modulate = a_col
+		_alya_default.modulate = a_col
+		if alya_entering:
+			_alya_default.modulate.a = 0.0
+			create_tween().tween_property(_alya_default, "modulate:a", a_col.a, 0.35)
+			AudioManager.play_sfx("bell", 0.02, 0.55)
 
 	var em: String = entry.get("emote", "")
 	if em != "":
 		var em_path := "res://assets/ui_v2/%s.png" % ("heart_pink" if em == "heart" else ("note_icon" if em == "note" else "sparkle"))
 		_emote.texture = OutfitCatalog.load_texture_safe(em_path)
-		_emote.position = Vector2(390, 140) if sp == "Sekala" else Vector2(780, 150)
+		var em_pos := Vector2(360, 152) if sp == "Sekala" else (Vector2(822, 168) if is_outro else Vector2(860, 185))
+		_emote.position = em_pos
+		_emote_base_y = em_pos.y
 		_emote.visible = (_emote.texture != null)
 		_emote.scale = Vector2(0.4, 0.4)
 		create_tween().tween_property(_emote, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
