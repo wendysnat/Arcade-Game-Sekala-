@@ -1,7 +1,10 @@
 extends Control
 
 var _bg: TextureRect
+var _sekala: TextureRect
+var _alya_default: TextureRect
 var _alya_chibi_outro: ChibiPreview
+var _speaker_pill: PanelContainer
 var _speaker_lbl: Label
 var _body_lbl: Label
 var _next_btn: Button
@@ -15,6 +18,9 @@ var _typing: bool = false
 var _type_timer: float = 0.0
 var _pause: CanvasLayer
 
+const SEKALA_BASE_Y := 145.0
+const ALYA_BASE_Y := 180.0
+
 func _ready() -> void:
 	var lvl := GameState.get_current_level()
 	AudioManager.play_bgm("menu" if GameState.dialogue_mode != "outro" else str(lvl.get("bgm", "menu")), 0.85)
@@ -22,36 +28,77 @@ func _ready() -> void:
 	_build_ui()
 	_show_line(0)
 
-# Pure narration flow (no Sekala/Alya conversation standees, no floating expression icons)
+# Intro/briefing: Sekala & Alya story sprites (no floating emotes).
+# Outro/result: Pure narration only (no speaker pill, no "Narasi" label).
 func _build_script_lines() -> void:
 	_lines.clear()
 	var lvl := GameState.get_current_level()
 	var lvl_num: int = int(lvl["id"])
 	var lang := GameState.language
 
-	if GameState.dialogue_mode == "outro":
+	if GameState.dialogue_mode == "intro":
+		_lines.append({
+			"speaker": "",
+			"text": GameState.t(
+				"Di negeri fantasi Nusantara, Sekala Boutique memadukan kekayaan wastra lokal dengan gaya personal setiap pelanggan...",
+				"In a fantasy Nusantara realm, Sekala Boutique blends rich local heritage fashion with every guest's personal style..."
+			),
+			"show_sekala": false, "show_alya": false
+		})
+		_lines.append({
+			"speaker": "Sekala",
+			"text": GameState.t(
+				"Halo! Selamat datang di Sekala Boutique. Aku Sekala, pemilik butik ini!",
+				"Hello! Welcome to Sekala Boutique. I'm Sekala, the owner of this boutique!"
+			),
+			"show_sekala": true, "show_alya": false
+		})
+		_lines.append({
+			"speaker": "Sekala",
+			"text": GameState.t(
+				"Tugasmu membantuku memilihkan busana terbaik yang memadukan pesona Nusantara dan gaya personal tiap pelanggan.",
+				"Your job is to help me style outfits that blend Nusantara heritage with every guest's personal flair!"
+			),
+			"show_sekala": true, "show_alya": false
+		})
+		for txt in lvl["intro_lines"][lang]:
+			_lines.append({
+				"speaker": "Alya",
+				"text": txt,
+				"show_sekala": true, "show_alya": true
+			})
+	elif GameState.dialogue_mode == "briefing":
+		_lines.append({
+			"speaker": "Sekala",
+			"text": GameState.t(
+				"Alya kembali lagi! Kali ini ada acara spesial — Level %d: %s (%s)!" % [lvl_num, GameState.get_level_title(GameState.current_level_idx), GameState.get_level_theme(GameState.current_level_idx)],
+				"Alya is back! We have a special occasion — Level %d: %s (%s)!" % [lvl_num, GameState.get_level_title(GameState.current_level_idx), GameState.get_level_theme(GameState.current_level_idx)]
+			),
+			"show_sekala": true, "show_alya": false
+		})
+		for txt in lvl["intro_lines"][lang]:
+			_lines.append({
+				"speaker": "Alya",
+				"text": txt,
+				"show_sekala": true, "show_alya": true
+			})
+	else:
 		var res: Dictionary = GameState.level_results[GameState.current_level_idx]
 		var sc: int = int(res.get("score", 0))
 		for txt in lvl["narration_outro"][lang]:
 			_lines.append({
-				"title": GameState.t("Hasil Level %d" % lvl_num, "Level %d Showcase" % lvl_num),
-				"text": txt
+				"speaker": "",
+				"text": txt,
+				"show_sekala": false, "show_alya": false
 			})
 		_lines.append({
-			"title": "Sekala Boutique",
+			"speaker": "",
 			"text": GameState.t(
 				"Skor akhir Level %d (%s): %d/100 — Rank %s." % [lvl_num, GameState.get_level_theme(GameState.current_level_idx), sc, str(res.get("rank", "B"))],
 				"Final Level %d (%s) Score: %d/100 — Rank %s." % [lvl_num, GameState.get_level_theme(GameState.current_level_idx), sc, str(res.get("rank", "B"))]
-			)
+			),
+			"show_sekala": false, "show_alya": false
 		})
-	else:
-		var raw: Array = lvl["narration_intro"][lang]
-		var start_i := 0 if GameState.dialogue_mode == "intro" else (1 if raw.size() > 1 and GameState.current_level_idx == 0 else 0)
-		for i in range(start_i, raw.size()):
-			_lines.append({
-				"title": GameState.t("Narasi · Level %d" % lvl_num, "Narration · Level %d" % lvl_num),
-				"text": raw[i]
-			})
 
 func _build_ui() -> void:
 	var lvl := GameState.get_current_level()
@@ -68,6 +115,26 @@ func _build_ui() -> void:
 	add_child(_bg)
 
 	UITheme.make_vignette(self, 0.22)
+
+	_sekala = TextureRect.new()
+	_sekala.texture = OutfitCatalog.get_cropped_character("res://assets/characters/Sekala/Sekala default.png")
+	_sekala.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_sekala.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_sekala.size = Vector2(280, 495)
+	_sekala.position = Vector2(130, SEKALA_BASE_Y)
+	_sekala.pivot_offset = Vector2(140, 440)
+	_sekala.visible = false
+	add_child(_sekala)
+
+	_alya_default = TextureRect.new()
+	_alya_default.texture = OutfitCatalog.get_cropped_character("res://assets/characters/Alya/Alya default.png")
+	_alya_default.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_alya_default.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_alya_default.size = Vector2(260, 460)
+	_alya_default.position = Vector2(880, ALYA_BASE_Y)
+	_alya_default.pivot_offset = Vector2(130, 410)
+	_alya_default.visible = false
+	add_child(_alya_default)
 
 	# Show styled Chibi Alya cleanly in the center ONLY during outro showcase
 	_alya_chibi_outro = ChibiPreview.new()
@@ -141,11 +208,11 @@ func _build_ui() -> void:
 	dlg.add_child(vb)
 
 	var head := HBoxContainer.new()
-	var sp_pill := UITheme.make_pill_panel(UITheme.COL_GOLD, UITheme.COL_TEXT_DARK)
-	_speaker_lbl = UITheme.make_label("Narasi", 17, UITheme.COL_TEXT_DARK)
+	_speaker_pill = UITheme.make_pill_panel(UITheme.COL_GOLD, UITheme.COL_TEXT_DARK)
+	_speaker_lbl = UITheme.make_label("", 17, UITheme.COL_TEXT_DARK)
 	_speaker_lbl.add_theme_color_override("font_shadow_color", Color(0,0,0,0))
-	sp_pill.add_child(_speaker_lbl)
-	head.add_child(sp_pill)
+	_speaker_pill.add_child(_speaker_lbl)
+	head.add_child(_speaker_pill)
 	vb.add_child(head)
 
 	var body_row := HBoxContainer.new()
@@ -191,11 +258,27 @@ func _unhandled_input(event: InputEvent) -> void:
 func _show_line(idx: int) -> void:
 	_line_idx = idx
 	var entry: Dictionary = _lines[idx]
-	_speaker_lbl.text = str(entry["title"])
+	var sp := str(entry.get("speaker", ""))
+	_speaker_pill.visible = not sp.is_empty()
+	_speaker_lbl.text = sp
 	_body_lbl.text = str(entry["text"])
 	_body_lbl.visible_characters = 0
 	_char_count = 0
 	_typing = true
+
+	var show_s := bool(entry.get("show_sekala", false))
+	var show_a := bool(entry.get("show_alya", false))
+	_sekala.visible = show_s
+	_alya_default.visible = show_a and GameState.dialogue_mode != "outro"
+
+	if show_s:
+		var active_s := (sp == "Sekala")
+		_sekala.modulate = Color(1, 1, 1, 1) if active_s else Color(0.74, 0.70, 0.68, 0.94)
+		_sekala.scale = Vector2(1.03, 1.03) if active_s else Vector2(0.97, 0.97)
+	if _alya_default.visible:
+		var active_a := (sp == "Alya")
+		_alya_default.modulate = Color(1, 1, 1, 1) if active_a else Color(0.74, 0.70, 0.68, 0.94)
+		_alya_default.scale = Vector2(1.03, 1.03) if active_a else Vector2(0.97, 0.97)
 
 	if idx == _lines.size() - 1:
 		if GameState.dialogue_mode == "outro":

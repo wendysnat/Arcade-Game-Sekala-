@@ -62,6 +62,18 @@ var levels: Array[Dictionary] = [
 				"Style her in a soft, cute, romantic pastel look—comfortable for hanging out, avoiding dark or overly formal outfits."
 			]
 		},
+		"intro_lines": {
+			"id": [
+				"Akhir pekan ini aku mau pergi hangout santai bareng teman-temanku!",
+				"Aku pengen gaya Pastel Feminine yang soft, cute, dan romantis — nyaman dipakai, tanpa warna gelap atau kesan terlalu formal.",
+				"Bisa bantu aku meracik outfit yang paling pas, ya?"
+			],
+			"en": [
+				"This weekend I'm heading out for a relaxed hangout with my friends!",
+				"I'd love a Pastel Feminine look—soft, cute, and romantic, comfortable to wear without dark or overly formal pieces.",
+				"Can you help me put together the sweetest outfit?"
+			]
+		},
 		"narration_outro": {
 			"id": [
 				"Penampilan Pastel Feminine Alya selesai diracik! Ia pun melangkah percaya diri untuk pergi hangout bersama teman-temannya."
@@ -104,6 +116,18 @@ var levels: Array[Dictionary] = [
 				"Create a bold, playful, slightly edgy Indie Pop look with vibrant contrast, a Nusantara touch, and easy movement for jumping in the crowd."
 			]
 		},
+		"intro_lines": {
+			"id": [
+				"Teman-temanku suka banget outfit kemarin! Minggu depan aku mau nonton konser!",
+				"Kali ini aku mau gaya Indie Pop yang lebih bold, playful, dan sedikit edgy dengan warna kontras serta sentuhan Nusantara.",
+				"Pastikan tetap nyaman buat bergerak bebas saat konser ya!"
+			],
+			"en": [
+				"My friends loved my last outfit! Next week I'm going to a live concert!",
+				"This time I want an Indie Pop look—bold, playful, slightly edgy with vibrant contrast and a Nusantara touch.",
+				"Make sure it's comfortable to move and jump in the crowd!"
+			]
+		},
 		"narration_outro": {
 			"id": [
 				"Gaya Indie Pop Alya tampil penuh energi dan siap mencuri perhatian di tengah meriahnya konser malam!"
@@ -144,6 +168,18 @@ var levels: Array[Dictionary] = [
 			"en": [
 				"Level 3 — Fashion Week (Avant-Garde): The grand showcase has arrived! Alya is attending Fashion Week.",
 				"Craft an artistic, dramatic Avant-Garde ensemble with bold silhouettes, rich layering, and unmistakable Nusantara heritage."
+			]
+		},
+		"intro_lines": {
+			"id": [
+				"Ini momen terbesar kita! Aku diundang menghadiri ajang Fashion Week bergengsi!",
+				"Temanya Avant-Garde — aku mau busana artistik, dramatis, kaya layering, dan menonjolkan pesona Nusantara secara berani.",
+				"Jangan ragu bereksperimen ya, aku percaya penuh sama selera kalian!"
+			],
+			"en": [
+				"This is our biggest moment! I've been invited to attend Fashion Week!",
+				"The theme is Avant-Garde—I want an artistic, dramatic, richly layered ensemble that boldly showcases Nusantara heritage.",
+				"Don't hold back—I trust your creative instincts completely!"
 			]
 		},
 		"narration_outro": {
