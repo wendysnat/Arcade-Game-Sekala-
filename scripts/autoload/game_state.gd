@@ -8,7 +8,7 @@ const TOTAL_LEVELS := 3
 
 var current_level_idx: int = 0
 var dialogue_mode: String = "intro" # "intro", "briefing", "outro"
-var language: String = "id" # "id" (Indonesian - original GDD) or "en" (English)
+var language: String = "id"
 var selected_hints_enabled: bool = true
 
 var level_outfits: Array = [{}, {}, {}]
@@ -25,6 +25,7 @@ var sfx_volume: float = 0.60
 var music_muted: bool = false
 var sfx_muted: bool = false
 
+# Level themes, rubrics, and narrations aligned directly to GAMEPLAY_GUIDE.pdf
 var levels: Array[Dictionary] = [
 	{
 		"id": 1,
@@ -35,40 +36,38 @@ var levels: Array[Dictionary] = [
 		"accent": Color(0.95, 0.70, 0.74, 1.0),
 		"accent_dark": Color(0.68, 0.36, 0.42, 1.0),
 		"time_limit": 300.0,
-		"required_tags": ["casual", "soft"],
-		"bonus_tags": ["pastel", "sweet", "cute", "nusantara"],
-		"disliked_tags": ["bold", "hipdut", "contrast", "concert"],
-		"harmony_mode": "soft",
-		"title": {"id": "Pergi Hangout", "en": "Casual Hangout"},
-		"theme": {"id": "Santai & Soft", "en": "Casual & Soft"},
+		"required_tags": ["pastel", "feminine", "soft"],
+		"bonus_tags": ["cute", "romantic", "casual", "nusantara"],
+		"disliked_tags": ["dark", "formal", "edgy", "avantgarde"],
+		"harmony_mode": "pastel",
+		"title": {"id": "Hangout", "en": "Hangout"},
+		"theme": {"id": "Pastel Feminine", "en": "Pastel Feminine"},
 		"brief": {
-			"id": "Padukan warna lembut & santai untuk nongkrong bareng teman!",
-			"en": "Mix cozy, pastel, and relaxed pieces for a café hangout!"
+			"id": "Soft · Cute · Romantic — Padukan warna lembut untuk jalan-jalan santai!",
+			"en": "Soft · Cute · Romantic — Mix soft pastel colors for a relaxed weekend hangout!"
 		},
 		"hint": {
-			"id": "Tips Sekala: Pilih atasan & rok pastel lembut, lalu tambah pita, kacamata bulat, atau tas rotan!",
-			"en": "Sekala's Tip: Pair soft pastel tops & skirts with a bow, round glasses, or a rattan bag!"
+			"id": "Tips: Pilih camisole pink, rok pastel atau hijau lembut, outer cream, pita pink, obi pastel, dan sepatu putih. Hindari warna gelap!",
+			"en": "Tip: Pair the pink camisole, pastel or soft green skirt, cream lace outer, pink bow, pastel obi, and white shoes. Avoid dark pieces!"
 		},
-		"intro_lines": {
+		"narration_intro": {
 			"id": [
-				"Akhir pekan ini aku mau pergi hangout santai bareng temen-temenku di kafe taman!",
-				"Aku pengen gaya yang santai dan warna-warna soft biar kelihatan manis dan nyaman.",
-				"Bisa bantu aku meracik outfit yang paling pas, ya?"
+				"Di negeri fantasi Nusantara, Sekala Boutique memadukan kekayaan wastra lokal dengan gaya personal setiap pelanggan.",
+				"Level 1 — Hangout (Pastel Feminine): Akhir pekan ini Alya ingin pergi hangout santai bersama teman-temannya.",
+				"Ia menginginkan gaya feminin, cute, dan romantis dengan warna lembut seperti pink atau cream, nyaman dipakai, serta tanpa kesan gelap atau terlalu formal."
 			],
 			"en": [
-				"This weekend I'm meeting my friends for a relaxed hangout at a garden café!",
-				"I'd love something casual in soft, cozy colors—sweet and effortless.",
-				"Can you help me put together the cutest look?"
+				"In a fantasy Nusantara realm, Sekala Boutique blends rich local heritage fashion with every guest's personal style.",
+				"Level 1 — Hangout (Pastel Feminine): This weekend Alya is heading out for a relaxed café hangout with friends.",
+				"Style her in a soft, cute, romantic pastel look—comfortable for hanging out, avoiding dark or overly formal outfits."
 			]
 		},
-		"outro_lines": {
+		"narration_outro": {
 			"id": [
-				"Aku pergi hangout sama temen-temenku dulu ya!",
-				"Terima kasih banyak, Sekala & asisten stylist terbaik!"
+				"Penampilan Pastel Feminine Alya selesai diracik! Ia pun melangkah percaya diri untuk pergi hangout bersama teman-temannya."
 			],
 			"en": [
-				"I'm off to hang out with my friends now!",
-				"Thank you so much, Sekala and the best stylist assistant!"
+				"Alya's Pastel Feminine look is complete! She heads out happily to meet her friends for the weekend hangout."
 			]
 		}
 	},
@@ -81,86 +80,78 @@ var levels: Array[Dictionary] = [
 		"accent": Color(0.55, 0.36, 0.78, 1.0),
 		"accent_dark": Color(0.32, 0.18, 0.52, 1.0),
 		"time_limit": 300.0,
-		"required_tags": ["bold", "concert"],
-		"bonus_tags": ["contrast", "statement", "cool"],
-		"disliked_tags": ["soft", "pastel", "sweet"],
-		"harmony_mode": "bold",
-		"title": {"id": "Nonton Konser", "en": "Live Concert"},
-		"theme": {"id": "Style Lebih Bold", "en": "Bold & Statement"},
+		"required_tags": ["indiepop", "bold", "edgy"],
+		"bonus_tags": ["playful", "contrast", "concert", "nusantara", "boots"],
+		"disliked_tags": ["pastel", "formal", "soft"],
+		"harmony_mode": "indiepop",
+		"title": {"id": "Concert", "en": "Concert"},
+		"theme": {"id": "Indie Pop", "en": "Indie Pop"},
 		"brief": {
-			"id": "Tampil stand-out, berani, dan penuh energi untuk konser malam!",
-			"en": "Go bold, striking, and stage-ready for tonight's live concert!"
+			"id": "Bold · Playful · Expressive — Warna berani & nyaman bergerak untuk konser!",
+			"en": "Bold · Playful · Expressive — Vibrant concert energy with freedom to move!"
 		},
 		"hint": {
-			"id": "Tips Sekala: Coba kebaya magenta atau rok biru tegas, lengkapi choker, kacamata bintang, atau beanie!",
-			"en": "Sekala's Tip: Try bold pieces like the magenta kebaya or blue skirt with star glasses, choker, or beanie!"
+			"id": "Tips: Padukan kebaya magenta atau tanktop hitam dengan rok biru/celana hitam, boots biru/hitam, dan anting emas. Jangan terlalu pucat!",
+			"en": "Tip: Pair the magenta kebaya or black tanktop with the blue skirt or black shorts, lace-up boots, and gold earrings. Avoid pale pastel tones!"
 		},
-		"intro_lines": {
+		"narration_intro": {
 			"id": [
-				"Hore! Malam ini akhirnya aku bisa nonton konser band favoritku!",
-				"Kali ini aku nggak mau terlalu kalem—stylenya harus lebih bold dan stand out!",
-				"Yuk sulap penampilanku jadi bintang di tengah keramaian!"
+				"Level 2 — Concert (Indie Pop): Setelah penampilannya dipuji teman-teman, Alya kembali untuk persiapan konser minggu depan.",
+				"Ia ingin tampil lebih bold, playful, dan sedikit edgy dengan warna kontras mencolok, sentuhan Nusantara, serta tetap leluasa bergerak saat konser."
 			],
 			"en": [
-				"Yay! Tonight I'm finally seeing my favorite band live in concert!",
-				"This time I don't want anything shy—make the style bolder and stand out!",
-				"Let's turn me into a star in the crowd!"
+				"Level 2 — Concert (Indie Pop): After her friends loved her last outfit, Alya returns for next week's live concert.",
+				"Create a bold, playful, slightly edgy Indie Pop look with vibrant contrast, a Nusantara touch, and easy movement for jumping in the crowd."
 			]
 		},
-		"outro_lines": {
+		"narration_outro": {
 			"id": [
-				"Wih, keren banget! Aura panggungku langsung nyala!",
-				"Aku siap buat nonton konser dan nyanyi paling keras!"
+				"Gaya Indie Pop Alya tampil penuh energi dan siap mencuri perhatian di tengah meriahnya konser malam!"
 			],
 			"en": [
-				"Whoa, this looks amazing! My concert energy is through the roof!",
-				"I'm ready to sing my heart out at the show!"
+				"Alya's Indie Pop concert look shines with stage-ready energy for tonight's live show!"
 			]
 		}
 	},
 	{
 		"id": 3,
-		"code": "fashion_show",
+		"code": "fashion_week",
 		"bgm": "hipdut",
 		"bg_bonus": "res://assets/backgrounds/bg_fashion_show.jpg",
 		"bg_fallback": "res://assets/backgrounds/background.png",
-		"accent": Color(0.92, 0.24, 0.56, 1.0),
-		"accent_dark": Color(0.08, 0.54, 0.52, 1.0),
+		"accent": Color(0.82, 0.22, 0.50, 1.0),
+		"accent_dark": Color(0.28, 0.14, 0.38, 1.0),
 		"time_limit": 300.0,
-		"required_tags": ["hipdut", "contrast"],
-		"bonus_tags": ["nusantara", "bold", "traditional"],
-		"disliked_tags": ["soft", "pastel"],
-		"harmony_mode": "contrast",
-		"title": {"id": "Fashion Show", "en": "Fashion Show"},
-		"theme": {"id": "Hipdut & Warna Kontras", "en": "Hipdut & Bold Contrast"},
+		"required_tags": ["avantgarde", "nusantara", "dramatic"],
+		"bonus_tags": ["layered", "bold", "contrast", "traditional"],
+		"disliked_tags": ["casual", "simple", "pastel"],
+		"harmony_mode": "avantgarde",
+		"title": {"id": "Fashion Week", "en": "Fashion Week"},
+		"theme": {"id": "Avant-Garde", "en": "Avant-Garde"},
 		"brief": {
-			"id": "Padukan semangat Hipdut Nusantara dengan tabrakan warna kontras berani!",
-			"en": "Blend vibrant Nusantara Hipdut flair with fearless contrasting colors!"
+			"id": "Artistic · Dramatic · Experimental — Siluet unik, layering & unsur Nusantara!",
+			"en": "Artistic · Dramatic · Experimental — Bold silhouettes, layering & Nusantara heritage!"
 		},
 		"hint": {
-			"id": "Tips Sekala: Tabrakkan kebaya magenta dengan rok hijau/biru, bucket hat hipdut, kacamata neon & perhiasan emas!",
-			"en": "Sekala's Tip: Clash magenta kebaya with green/blue skirt, hipdut bucket hat, neon shades & gold jewelry!"
+			"id": "Tips: Eksplorasi vest batik ungu atau beskap olive, rok batik Nusantara, layer overskirt ungu, anting emas, dan sepatu ungu atau boots!",
+			"en": "Tip: Layer the violet batik vest or olive beskap with the batik skirt, sheer purple overskirt, gold drop earrings, and purple shoes or boots!"
 		},
-		"intro_lines": {
+		"narration_intro": {
 			"id": [
-				"Ini momen terbesar kita! Aku diundang tampil di panggung Fashion Show Nusantara!",
-				"Temanya HIPDUT dengan warna kontras—perpaduan street groove & keanggunan tradisi kita!",
-				"Jangan ragu berkreasi liar ya, aku percaya penuh sama selera kalian!"
+				"Level 3 — Fashion Week (Avant-Garde): Momen puncak tiba! Alya diundang menghadiri ajang Fashion Week bergengsi.",
+				"Tantangan terakhirmu adalah merancang busana Avant-Garde yang artistik, dramatis, kaya layering, dan menonjolkan pesona Nusantara secara berani."
 			],
 			"en": [
-				"This is our biggest moment yet! I'm walking in the Nusantara Fashion Show!",
-				"The theme is HIPDUT with bold contrasting colors—street groove meets heritage!",
-				"Don't hold back—I trust your styling instincts completely!"
+				"Level 3 — Fashion Week (Avant-Garde): The grand showcase has arrived! Alya is attending Fashion Week.",
+				"Craft an artistic, dramatic Avant-Garde ensemble with bold silhouettes, rich layering, and unmistakable Nusantara heritage."
 			]
 		},
-		"outro_lines": {
+		"narration_outro": {
 			"id": [
-				"LUAR BIASA!! Ini definisi fashion show Hipdut Nusantara sejati!",
-				"Aku siap melenggang di runway dan bikin semua orang terpukau!"
+				"Mahakarya Avant-Garde Nusantara berhasil tercipta! Alya melenggang anggun di panggung Fashion Week dan memukau seluruh penonton."
 			],
 			"en": [
-				"EXTRAORDINARY!! This is true Nusantara Hipdut runway magic!",
-				"I'm ready to own that catwalk and leave everyone speechless!"
+				"A Nusantara Avant-Garde masterpiece! Alya commands the Fashion Week runway and leaves the audience mesmerized."
 			]
 		}
 	}
@@ -244,11 +235,11 @@ func get_best_total_stars() -> int:
 	return sum
 
 func get_master_title(total_score: int) -> String:
-	if total_score >= 270:
+	if total_score >= 265:
 		return t("Legenda Mode Nusantara", "Nusantara Couture Legend")
-	elif total_score >= 230:
+	elif total_score >= 225:
 		return t("Desainer Bintang", "Star Boutique Designer")
-	elif total_score >= 180:
+	elif total_score >= 175:
 		return t("Penata Gaya Handal", "Rising Fashion Stylist")
 	else:
 		return t("Magang Kreatif Sekala", "Sekala's Creative Apprentice")

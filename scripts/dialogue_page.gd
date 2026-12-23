@@ -1,13 +1,10 @@
 extends Control
 
 var _bg: TextureRect
-var _sekala: TextureRect
-var _alya_default: TextureRect
 var _alya_chibi_outro: ChibiPreview
 var _speaker_lbl: Label
 var _body_lbl: Label
 var _next_btn: Button
-var _emote: TextureRect
 var _occasion_banner: PanelContainer
 var _occasion_lbl: Label
 
@@ -16,13 +13,7 @@ var _line_idx: int = 0
 var _char_count: int = 0
 var _typing: bool = false
 var _type_timer: float = 0.0
-var _time: float = 0.0
-var _emote_base_y: float = 155.0
 var _pause: CanvasLayer
-
-const SEKALA_BASE_Y := 145.0
-const ALYA_BASE_Y := 180.0
-const ALYA_OUTRO_BASE_Y := 355.0
 
 func _ready() -> void:
 	var lvl := GameState.get_current_level()
@@ -31,76 +22,36 @@ func _ready() -> void:
 	_build_ui()
 	_show_line(0)
 
+# Pure narration flow (no Sekala/Alya conversation standees, no floating expression icons)
 func _build_script_lines() -> void:
 	_lines.clear()
 	var lvl := GameState.get_current_level()
 	var lvl_num: int = int(lvl["id"])
 	var lang := GameState.language
 
-	if GameState.dialogue_mode == "intro":
-		_lines.append({
-			"speaker": "Sekala Boutique",
-			"text": GameState.t(
-				"Suatu pagi yang hangat di negeri fantasi Nusantara, tempat tiga ras hidup berdampingan penuh harmoni...",
-				"One warm morning in a fantasy Nusantara realm, where three distinct races live in harmony..."
-			),
-			"show_sekala": false, "show_alya": false, "emote": ""
-		})
-		_lines.append({
-			"speaker": "Sekala",
-			"text": GameState.t(
-				"Halo! Selamat datang di Sekala Boutique. Aku Sekala, pemilik butik ini!",
-				"Hello! Welcome to Sekala Boutique. I'm Sekala, the owner of this boutique!"
-			),
-			"show_sekala": true, "show_alya": false, "emote": "sparkle"
-		})
-		_lines.append({
-			"speaker": "Sekala",
-			"text": GameState.t(
-				"Tugasmu membantuku memilihkan busana terbaik yang memadukan pesona Nusantara dan gaya personal tiap pelanggan.",
-				"Your job is to help me style outfits that blend Nusantara heritage with every guest's personal flair!"
-			),
-			"show_sekala": true, "show_alya": false, "emote": "heart"
-		})
-		for txt in lvl["intro_lines"][lang]:
-			_lines.append({
-				"speaker": "Alya",
-				"text": txt,
-				"show_sekala": true, "show_alya": true, "emote": "note"
-			})
-	elif GameState.dialogue_mode == "briefing":
-		_lines.append({
-			"speaker": "Sekala",
-			"text": GameState.t(
-				"Alya kembali lagi! Wah, kali ini ada acara spesial — Level %d: %s!" % [lvl_num, GameState.get_level_title(GameState.current_level_idx)],
-				"Alya is back! Oooh, we have a special occasion — Level %d: %s!" % [lvl_num, GameState.get_level_title(GameState.current_level_idx)]
-			),
-			"show_sekala": true, "show_alya": false, "emote": "sparkle"
-		})
-		for txt in lvl["intro_lines"][lang]:
-			_lines.append({
-				"speaker": "Alya",
-				"text": txt,
-				"show_sekala": true, "show_alya": true, "emote": "note"
-			})
-	else:
+	if GameState.dialogue_mode == "outro":
 		var res: Dictionary = GameState.level_results[GameState.current_level_idx]
 		var sc: int = int(res.get("score", 0))
-		for txt in lvl["outro_lines"][lang]:
+		for txt in lvl["narration_outro"][lang]:
 			_lines.append({
-				"speaker": "Alya",
-				"text": txt,
-				"show_sekala": true, "show_alya": true, "emote": "heart" if sc >= 70 else "sparkle"
+				"title": GameState.t("Hasil Level %d" % lvl_num, "Level %d Showcase" % lvl_num),
+				"text": txt
 			})
-		var praise := GameState.t(
-			"Kerja luar biasa! Skor Level %d: %d/100 (Rank %s)." % [lvl_num, sc, str(res.get("rank", "B"))],
-			"Wonderful job! Level %d Score: %d/100 (Rank %s)." % [lvl_num, sc, str(res.get("rank", "B"))]
-		)
 		_lines.append({
-			"speaker": "Sekala",
-			"text": praise,
-			"show_sekala": true, "show_alya": true, "emote": "sparkle"
+			"title": "Sekala Boutique",
+			"text": GameState.t(
+				"Skor akhir Level %d (%s): %d/100 — Rank %s." % [lvl_num, GameState.get_level_theme(GameState.current_level_idx), sc, str(res.get("rank", "B"))],
+				"Final Level %d (%s) Score: %d/100 — Rank %s." % [lvl_num, GameState.get_level_theme(GameState.current_level_idx), sc, str(res.get("rank", "B"))]
+			)
 		})
+	else:
+		var raw: Array = lvl["narration_intro"][lang]
+		var start_i := 0 if GameState.dialogue_mode == "intro" else (1 if raw.size() > 1 and GameState.current_level_idx == 0 else 0)
+		for i in range(start_i, raw.size()):
+			_lines.append({
+				"title": GameState.t("Narasi · Level %d" % lvl_num, "Narration · Level %d" % lvl_num),
+				"text": raw[i]
+			})
 
 func _build_ui() -> void:
 	var lvl := GameState.get_current_level()
@@ -116,42 +67,16 @@ func _build_ui() -> void:
 	_bg.texture = bg_tex
 	add_child(_bg)
 
-	UITheme.add_ambient_petals(self, GameState.dialogue_mode != "outro")
-	UITheme.make_vignette(self, 0.24)
+	UITheme.make_vignette(self, 0.22)
 
-	_sekala = TextureRect.new()
-	_sekala.texture = OutfitCatalog.get_cropped_character("res://assets/characters/Sekala/Sekala default.png")
-	_sekala.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_sekala.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_sekala.size = Vector2(280, 495)
-	_sekala.position = Vector2(130, SEKALA_BASE_Y)
-	_sekala.pivot_offset = Vector2(140, 440)
-	add_child(_sekala)
-
-	_alya_default = TextureRect.new()
-	_alya_default.texture = OutfitCatalog.get_cropped_character("res://assets/characters/Alya/Alya default.png")
-	_alya_default.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_alya_default.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_alya_default.size = Vector2(260, 460)
-	_alya_default.position = Vector2(880, ALYA_BASE_Y)
-	_alya_default.pivot_offset = Vector2(130, 410)
-	add_child(_alya_default)
-
+	# Show styled Chibi Alya cleanly in the center ONLY during outro showcase
 	_alya_chibi_outro = ChibiPreview.new()
-	_alya_chibi_outro.position = Vector2(950, ALYA_OUTRO_BASE_Y)
-	_alya_chibi_outro.set_display_scale(Vector2(0.195, 0.195))
-	_alya_chibi_outro.visible = false
+	_alya_chibi_outro.position = Vector2(640 + OutfitCatalog.CHIBI_VISUAL_OFFSET.x * 0.21, 342)
+	_alya_chibi_outro.set_display_scale(Vector2(0.21, 0.21))
+	_alya_chibi_outro.visible = (GameState.dialogue_mode == "outro")
 	add_child(_alya_chibi_outro)
 	if GameState.dialogue_mode == "outro":
 		_alya_chibi_outro.apply_outfit(GameState.level_outfits[GameState.current_level_idx])
-
-	_emote = TextureRect.new()
-	_emote.size = Vector2(54, 54)
-	_emote.z_index = 20
-	_emote.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_emote.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_emote.visible = false
-	add_child(_emote)
 
 	var top := HBoxContainer.new()
 	top.position = Vector2(28, 20)
@@ -162,7 +87,7 @@ func _build_ui() -> void:
 	for i in range(GameState.TOTAL_LEVELS):
 		var active := (i == GameState.current_level_idx)
 		var pill := UITheme.make_pill_panel(
-			UITheme.COL_GOLD if active else Color(0.26, 0.14, 0.09, 0.78),
+			UITheme.COL_GOLD if active else Color(0.27, 0.12, 0.10, 0.84),
 			UITheme.COL_TEXT_DARK if active else UITheme.COL_GOLD
 		)
 		var l := UITheme.make_label(
@@ -175,23 +100,23 @@ func _build_ui() -> void:
 		top.add_child(pill)
 
 	var top_r := HBoxContainer.new()
-	top_r.position = Vector2(1065, 20)
+	top_r.position = Vector2(1054, 20)
 	top_r.z_index = 20
 	top_r.add_theme_constant_override("separation", 8)
 	add_child(top_r)
 
-	var btn_skip := UITheme.make_wood_button(GameState.t("Lewati ▸▸", "Skip ▸▸"), 14, Vector2(115, 40))
+	var btn_skip := UITheme.make_wood_button(GameState.t("Lewati ▸▸", "Skip ▸▸"), 14, Vector2(126, 40))
 	btn_skip.pressed.connect(_finish_dialogue)
 	top_r.add_child(btn_skip)
 
-	var btn_pause := UITheme.make_wood_button("II", 16, Vector2(46, 40))
+	var btn_pause := UITheme.make_wood_button("II", 15, Vector2(54, 40))
 	btn_pause.pressed.connect(func(): _pause.toggle())
 	top_r.add_child(btn_pause)
 
-	_occasion_banner = UITheme.make_pill_panel(Color(0.22, 0.12, 0.08, 0.90), UITheme.COL_GOLD_BRIGHT)
-	_occasion_banner.position = Vector2(460, 74)
+	_occasion_banner = UITheme.make_pill_panel(Color(0.27, 0.12, 0.10, 0.90), UITheme.COL_GOLD_BRIGHT)
+	_occasion_banner.position = Vector2(430, 74)
 	_occasion_banner.z_index = 20
-	_occasion_banner.custom_minimum_size = Vector2(360, 42)
+	_occasion_banner.custom_minimum_size = Vector2(420, 42)
 	_occasion_lbl = UITheme.make_label(
 		"%s: %s" % [GameState.t("Tema", "Theme"), GameState.get_level_theme(GameState.current_level_idx)],
 		16, UITheme.COL_GOLD_BRIGHT, HORIZONTAL_ALIGNMENT_CENTER
@@ -217,7 +142,7 @@ func _build_ui() -> void:
 
 	var head := HBoxContainer.new()
 	var sp_pill := UITheme.make_pill_panel(UITheme.COL_GOLD, UITheme.COL_TEXT_DARK)
-	_speaker_lbl = UITheme.make_label("Sekala", 19, UITheme.COL_TEXT_DARK)
+	_speaker_lbl = UITheme.make_label("Narasi", 17, UITheme.COL_TEXT_DARK)
 	_speaker_lbl.add_theme_color_override("font_shadow_color", Color(0,0,0,0))
 	sp_pill.add_child(_speaker_lbl)
 	head.add_child(sp_pill)
@@ -228,13 +153,13 @@ func _build_ui() -> void:
 	body_row.add_theme_constant_override("separation", 16)
 	vb.add_child(body_row)
 
-	_body_lbl = UITheme.make_label("", 22, UITheme.COL_CREAM)
+	_body_lbl = UITheme.make_label("", 21, UITheme.COL_CREAM)
 	_body_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_body_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body_row.add_child(_body_lbl)
 
-	_next_btn = UITheme.make_gold_button(GameState.t("Lanjut ▸", "Next ▸"), 18, Vector2(180, 48))
+	_next_btn = UITheme.make_gold_button(GameState.t("Lanjut ▸", "Next ▸"), 17, Vector2(210, 48))
 	_next_btn.size_flags_vertical = Control.SIZE_SHRINK_END
 	_next_btn.pressed.connect(_on_advance)
 	body_row.add_child(_next_btn)
@@ -244,14 +169,10 @@ func _build_ui() -> void:
 		_pause = ps.instantiate()
 		add_child(_pause)
 
-	if GameState.dialogue_mode == "outro":
-		UITheme.add_confetti_burst(self, Vector2(960, 260), 36)
-		AudioManager.play_sfx("shutter", 0.02, 0.7)
-
 func _process(delta: float) -> void:
 	if _typing:
 		_type_timer += delta
-		if _type_timer >= 0.022:
+		if _type_timer >= 0.020:
 			_type_timer = 0.0
 			var full_txt: String = _lines[_line_idx]["text"]
 			if _char_count < full_txt.length():
@@ -270,54 +191,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _show_line(idx: int) -> void:
 	_line_idx = idx
 	var entry: Dictionary = _lines[idx]
-	var sp: String = entry["speaker"]
-	_speaker_lbl.text = sp
-	_body_lbl.text = entry["text"]
+	_speaker_lbl.text = str(entry["title"])
+	_body_lbl.text = str(entry["text"])
 	_body_lbl.visible_characters = 0
 	_char_count = 0
 	_typing = true
-
-	var show_s: bool = entry["show_sekala"]
-	var show_a: bool = entry["show_alya"]
-	var is_outro := (GameState.dialogue_mode == "outro")
-
-	var s_col := Color(1, 1, 1, 1) if sp == "Sekala" else Color(0.76, 0.72, 0.70, 0.92)
-	var a_col := Color(1, 1, 1, 1) if sp == "Alya" else Color(0.78, 0.74, 0.72, 0.92)
-
-	var sekala_entering := show_s and not _sekala.visible
-	_sekala.visible = show_s
-	_sekala.modulate = s_col
-	if sekala_entering:
-		_sekala.modulate.a = 0.0
-		create_tween().tween_property(_sekala, "modulate:a", s_col.a, 0.35)
-		AudioManager.play_sfx("bell", 0.02, 0.45)
-
-	if is_outro:
-		_alya_default.visible = false
-		_alya_chibi_outro.visible = show_a
-		_alya_chibi_outro.modulate = a_col
-	else:
-		_alya_chibi_outro.visible = false
-		var alya_entering := show_a and not _alya_default.visible
-		_alya_default.visible = show_a
-		_alya_default.modulate = a_col
-		if alya_entering:
-			_alya_default.modulate.a = 0.0
-			create_tween().tween_property(_alya_default, "modulate:a", a_col.a, 0.35)
-			AudioManager.play_sfx("bell", 0.02, 0.55)
-
-	var em: String = entry.get("emote", "")
-	if em != "":
-		var em_path := "res://assets/ui_v2/%s.png" % ("heart_pink" if em == "heart" else ("note_icon" if em == "note" else "sparkle"))
-		_emote.texture = OutfitCatalog.load_texture_safe(em_path)
-		var em_pos := Vector2(315, 165) if sp == "Sekala" else (Vector2(860, 195) if is_outro else Vector2(915, 200))
-		_emote.position = em_pos
-		_emote_base_y = em_pos.y
-		_emote.visible = (_emote.texture != null)
-		_emote.scale = Vector2(0.4, 0.4)
-		create_tween().tween_property(_emote, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK)
-	else:
-		_emote.visible = false
 
 	if idx == _lines.size() - 1:
 		if GameState.dialogue_mode == "outro":

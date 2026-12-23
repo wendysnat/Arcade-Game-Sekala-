@@ -27,7 +27,6 @@ var _tab_btns: Dictionary = {}
 var _tab_frames: Dictionary = {}
 var _reaction_lbl: Label
 var _portrait: TextureRect
-var _emote_badge: TextureRect
 var _wearing_bar: HBoxContainer
 var _finish_btn: Button
 var _flash_rect: ColorRect
@@ -113,8 +112,7 @@ func _build_ui() -> void:
 	bg.texture = OutfitCatalog.load_texture_safe("res://assets/backgrounds/Background dress up.png")
 	add_child(bg)
 
-	UITheme.add_ambient_petals(self, false)
-	UITheme.make_vignette(self, 0.18)
+	UITheme.make_vignette(self, 0.16)
 
 	_chibi = ChibiPreview.new()
 	_chibi.position = OutfitCatalog.CHARACTER_CENTER
@@ -350,17 +348,6 @@ func _build_ui() -> void:
 	_portrait.texture = OutfitCatalog.get_alya_portrait("default")
 	add_child(_portrait)
 
-	# Expression icon tucked right next to Alya's hair/head with clear gap from pagination bar
-	_emote_badge = TextureRect.new()
-	_emote_badge.position = Vector2(1096, 558)
-	_emote_badge.size = Vector2(30, 30)
-	_emote_badge.z_index = 17
-	_emote_badge.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_emote_badge.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_emote_badge.visible = false
-	_emote_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_emote_badge)
-
 	_hint_popup = UITheme.make_cream_panel(16)
 	_hint_popup.position = Vector2(22, 102)
 	_hint_popup.z_index = 18
@@ -533,8 +520,6 @@ func _trigger_live_reaction(item: Dictionary) -> void:
 		AudioManager.play_sfx("like", 0.03, 0.60)
 		_portrait.texture = OutfitCatalog.get_alya_portrait("love")
 		_portrait.modulate = Color(1.04, 1.0, 1.02, 1.0)
-		_emote_badge.texture = OutfitCatalog.load_texture_safe("res://assets/ui_v2/heart_pink.png")
-		_emote_badge.visible = true
 		var lines_id := [
 			"Wah, aku suka banget sama %s! Pas banget buat %s!",
 			"Aaa %s ini cantik banget! Makin pede deh buat %s!"
@@ -545,7 +530,6 @@ func _trigger_live_reaction(item: Dictionary) -> void:
 		]
 		var pool := lines_id if GameState.language == "id" else lines_en
 		_reaction_lbl.text = pool[randi() % pool.size()] % [nm, occ]
-		UITheme.add_confetti_burst(self, OutfitCatalog.CHARACTER_CENTER + Vector2(0, -40), 14)
 		_portrait_tween = create_tween()
 		_portrait_tween.tween_property(_portrait, "scale", Vector2(1.03, 1.03), 0.10).set_trans(Tween.TRANS_SINE)
 		_portrait_tween.tween_property(_portrait, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_SINE)
@@ -553,8 +537,6 @@ func _trigger_live_reaction(item: Dictionary) -> void:
 		AudioManager.play_sfx("dislike", 0.05, 0.60)
 		_portrait.texture = OutfitCatalog.get_alya_portrait("dislike")
 		_portrait.modulate = Color(0.94, 0.92, 0.98, 1.0)
-		_emote_badge.texture = OutfitCatalog.load_texture_safe("res://assets/ui_v2/sweatdrop.png")
-		_emote_badge.visible = true
 		_reaction_lbl.text = GameState.t(
 			"Hmm... kayaknya %s kurang cocok deh buat tema %s.",
 			"Hmm... I'm not sure %s really fits the %s theme."
@@ -566,8 +548,6 @@ func _trigger_live_reaction(item: Dictionary) -> void:
 		AudioManager.play_sfx("neutral", 0.04, 0.45)
 		_portrait.texture = OutfitCatalog.get_alya_portrait("default")
 		_portrait.modulate = Color.WHITE
-		_emote_badge.texture = OutfitCatalog.load_texture_safe("res://assets/ui_v2/sparkle.png")
-		_emote_badge.visible = true
 		_reaction_lbl.text = GameState.t(
 			"Lumayan juga %s! Yuk coba padukan dengan item lainnya.",
 			"%s looks nice! Let's see how it pairs with other pieces."

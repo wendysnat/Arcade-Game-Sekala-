@@ -121,18 +121,12 @@ func _build_ui() -> void:
 	_score_lbl = UITheme.make_label("0 / 100", 34, UITheme.COL_CREAM)
 	top_score.add_child(_score_lbl)
 
-	var metrics := [
-		[GameState.t("Kesesuaian Tema", "Theme Match"), int(_res.get("theme_pts", 0)), 45],
-		[GameState.t("Kelengkapan Busana", "Outfit Coverage"), int(_res.get("coverage_pts", 0)), 25],
-		[GameState.t("Harmoni / Kontras", "Color Harmony"), int(_res.get("harmony_pts", 0)), 12],
-		[GameState.t("Pesona Nusantara", "Nusantara Heritage"), int(_res.get("heritage_pts", 0)), 10],
-		[GameState.t("Bonus Kecepatan", "Speed Bonus"), int(_res.get("speed_pts", 0)), 8],
-	]
+	var metrics: Array = _res.get("metrics", [])
 	for m in metrics:
 		var mr := HBoxContainer.new()
 		mr.add_theme_constant_override("separation", 10)
-		var ml := UITheme.make_label(m[0], 15, UITheme.COL_CREAM)
-		ml.custom_minimum_size = Vector2(180, 0)
+		var ml := UITheme.make_label(str(m[0]), 15, UITheme.COL_CREAM)
+		ml.custom_minimum_size = Vector2(210, 0)
 		var pb := ProgressBar.new()
 		pb.min_value = 0; pb.max_value = float(m[2]); pb.value = 0; pb.show_percentage = false
 		pb.custom_minimum_size = Vector2(0, 16)
@@ -141,10 +135,17 @@ func _build_ui() -> void:
 		pb.add_theme_stylebox_override("background", UITheme.style_box(Color(0.14, 0.08, 0.05, 0.9), UITheme.COL_WOOD_MID, 8, 1, 0, 0, 0))
 		pb.add_theme_stylebox_override("fill", UITheme.style_box(UITheme.COL_GOLD, UITheme.COL_GOLD_BRIGHT, 8, 1, 0, 0, 0))
 		create_tween().tween_property(pb, "value", float(m[1]), 0.7).set_trans(Tween.TRANS_SINE)
-		var mv := UITheme.make_label("%d/%d" % [m[1], m[2]], 15, UITheme.COL_GOLD_BRIGHT)
+		var mv := UITheme.make_label("%d/%d" % [int(m[1]), int(m[2])], 15, UITheme.COL_GOLD_BRIGHT)
 		mv.custom_minimum_size = Vector2(56, 0)
 		mr.add_child(ml); mr.add_child(pb); mr.add_child(mv)
 		vb.add_child(mr)
+	var pen: int = int(_res.get("penalty", 0))
+	if pen > 0:
+		var pl := UITheme.make_label(
+			GameState.t("Pengurangan Pantangan: -%d poin", "Rule Penalty: -%d pts") % pen,
+			14, Color(1.0, 0.56, 0.52, 1.0), HORIZONTAL_ALIGNMENT_CENTER
+		)
+		vb.add_child(pl)
 
 	var badges: Array = _res.get("badges", [])
 	if not badges.is_empty():
