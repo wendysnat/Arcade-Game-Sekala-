@@ -3,7 +3,6 @@ extends Control
 var _bg: TextureRect
 var _sekala: TextureRect
 var _alya_default: TextureRect
-var _alya_chibi_outro: ChibiPreview
 var _speaker_pill: PanelContainer
 var _speaker_lbl: Label
 var _body_lbl: Label
@@ -135,15 +134,6 @@ func _build_ui() -> void:
 	_alya_default.pivot_offset = Vector2(130, 410)
 	_alya_default.visible = false
 	add_child(_alya_default)
-
-	# Show styled Chibi Alya cleanly in the center ONLY during outro showcase
-	_alya_chibi_outro = ChibiPreview.new()
-	_alya_chibi_outro.position = Vector2(640 + OutfitCatalog.CHIBI_VISUAL_OFFSET.x * 0.21, 342)
-	_alya_chibi_outro.set_display_scale(Vector2(0.21, 0.21))
-	_alya_chibi_outro.visible = (GameState.dialogue_mode == "outro")
-	add_child(_alya_chibi_outro)
-	if GameState.dialogue_mode == "outro":
-		_alya_chibi_outro.apply_outfit(GameState.level_outfits[GameState.current_level_idx])
 
 	var top := HBoxContainer.new()
 	top.position = Vector2(28, 20)

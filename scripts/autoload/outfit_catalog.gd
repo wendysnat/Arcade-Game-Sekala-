@@ -204,24 +204,17 @@ func get_cropped_character(path: String) -> Texture2D:
 	_cropped_char_cache[path] = tex
 	return tex
 
-func get_alya_portrait(mood: String = "default") -> Texture2D:
-	if _alya_portrait_cache.has(mood):
-		return _alya_portrait_cache[mood]
-	var tex: Texture2D = null
-	if mood == "love" or mood == "happy":
-		tex = load_texture_safe("res://assets/characters/Alya/alya_happy.png")
-	elif mood == "dislike":
-		tex = load_texture_safe("res://assets/characters/Alya/alya_dislike.png")
-	if tex == null:
-		var base := load_texture_safe("res://assets/characters/Alya/Alya default.png")
-		if base != null:
-			var at := AtlasTexture.new()
-			at.atlas = base
-			at.region = ALYA_DEFAULT_PORTRAIT_RECT
-			tex = at
-	if tex != null:
-		_alya_portrait_cache[mood] = tex
-	return tex
+func get_alya_portrait(_mood: String = "default") -> Texture2D:
+	if _alya_portrait_cache.has("default"):
+		return _alya_portrait_cache["default"]
+	var base := load_texture_safe("res://assets/characters/Alya/Alya default.png")
+	if base != null:
+		var at := AtlasTexture.new()
+		at.atlas = base
+		at.region = ALYA_DEFAULT_PORTRAIT_RECT
+		_alya_portrait_cache["default"] = at
+		return at
+	return null
 
 func get_cropped_thumbnail(path: String) -> Texture2D:
 	if _thumb_cache.has(path):
