@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dklexbl3mgaft"
-path="res://.godot/imported/bg_concert.jpg-85d89a226d50d8ac04d6d8a6fdc87de1.ctex"
+uid="uid://dhf5rmeyvbnsc"
+path="res://.godot/imported/bg_concert.png-2c3adcf2419f5e9858f6b8185040512f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/backgrounds/bg_concert.jpg"
-dest_files=["res://.godot/imported/bg_concert.jpg-85d89a226d50d8ac04d6d8a6fdc87de1.ctex"]
+source_file="res://assets/backgrounds/bg_concert.png"
+dest_files=["res://.godot/imported/bg_concert.png-2c3adcf2419f5e9858f6b8185040512f.ctex"]
 
 [params]
 

@@ -10,7 +10,7 @@ func _build_ui() -> void:
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-	var runway_tex := OutfitCatalog.load_texture_safe("res://assets/backgrounds/bg_fashion_show.jpg")
+	var runway_tex := OutfitCatalog.load_texture_safe("res://assets/backgrounds/bg_fashion_show.png")
 	bg.texture = runway_tex if runway_tex != null else OutfitCatalog.load_texture_safe("res://assets/backgrounds/background.png")
 	add_child(bg)
 

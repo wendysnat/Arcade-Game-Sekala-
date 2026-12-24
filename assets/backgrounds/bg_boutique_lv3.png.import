@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c5twvu021hkar"
-path="res://.godot/imported/bg_fashion_show.jpg-519c0c019e070242f0de453d154794a9.ctex"
+uid="uid://dmdfkclyaokm1"
+path="res://.godot/imported/bg_boutique_lv3.png-75267e6c711c9dc89953a60405402fd9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/backgrounds/bg_fashion_show.jpg"
-dest_files=["res://.godot/imported/bg_fashion_show.jpg-519c0c019e070242f0de453d154794a9.ctex"]
+source_file="res://assets/backgrounds/bg_boutique_lv3.png"
+dest_files=["res://.godot/imported/bg_boutique_lv3.png-75267e6c711c9dc89953a60405402fd9.ctex"]
 
 [params]
 

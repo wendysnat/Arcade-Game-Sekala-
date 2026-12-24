@@ -108,6 +108,8 @@ func _build_ui() -> void:
 	var bg_tex: Texture2D = null
 	if GameState.dialogue_mode == "outro":
 		bg_tex = OutfitCatalog.load_texture_safe(str(lvl.get("bg_bonus", "")))
+	else:
+		bg_tex = OutfitCatalog.load_texture_safe(str(lvl.get("bg_boutique", "res://assets/backgrounds/background.png")))
 	if bg_tex == null:
 		bg_tex = OutfitCatalog.load_texture_safe("res://assets/backgrounds/background.png")
 	_bg.texture = bg_tex
